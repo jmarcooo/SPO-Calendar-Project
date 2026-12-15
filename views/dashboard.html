@@ -34,7 +34,7 @@
                     </div>
                 </div>
                 <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center text-base shadow-inner shrink-0">
-                    <i class="fa-solid fa-spinner fa-spin-pulse"></i>
+                    <i class="fa-solid fa-hourglass-half"></i>
                 </div>
             </div>
             <div class="mt-3 pt-2.5 border-t border-cream-200/70 dark:border-slate-700 flex items-center text-[11px] text-stone-500 dark:text-slate-400">
@@ -199,16 +199,4 @@
             </div>
         </section>
     </div>
-
-    <!-- Festive Sprint Floating Toast -->
-    <aside id="festive-sprint-toast" class="fixed bottom-4 right-6 bg-gingerbread-700 text-cream-50 px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-3 border border-gingerbread-500 text-xs z-40 festive-toast-in" data-purpose="festive-banner-notification">
-        <span class="text-lg">🍪</span>
-        <div>
-            <p class="font-bold font-fun leading-tight text-amber-200">Holiday Sprint Mode On!</p>
-            <p class="text-[11px] text-cream-200" id="festive-sprint-summary">Campaigns scheduled for festive rollout</p>
-        </div>
-        <button type="button" class="text-cream-300 hover:text-white ml-2 text-sm transition-colors" onclick="this.parentElement.remove(); sessionStorage.setItem('spo_festive_toast_dismissed', '1');" aria-label="Dismiss festive banner">
-            <i class="fa-solid fa-xmark"></i>
-        </button>
-    </aside>
 </div>

@@ -52,11 +52,6 @@ window.updateStats = () => {
         }
     }
 
-    const sprintSummary = document.getElementById('festive-sprint-summary');
-    if (sprintSummary) {
-        sprintSummary.innerText = `${monthlyEvents.length} campaign${monthlyEvents.length === 1 ? '' : 's'} scheduled for ${currStr} rollout`;
-    }
-
     let totalAllocated = 0;
     const activeMonthBudgets = window.budgets.filter(b => b.month === currStr);
 
@@ -467,11 +462,6 @@ window.renderUI = () => {
 };
 
 export function init(container) {
-    if (sessionStorage.getItem('spo_festive_toast_dismissed') === '1') {
-        const toast = document.getElementById('festive-sprint-toast');
-        if (toast) toast.remove();
-    }
-
     if (window.renderUI) window.renderUI();
     const savedTypeSelect = document.getElementById('global-type-filter');
     if (savedTypeSelect) savedTypeSelect.value = window.globalTypeFilter || 'All';
