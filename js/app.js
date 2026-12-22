@@ -1617,7 +1617,7 @@ window.moveEventTooltip = (e) => {
                 history.pushState(null, null, '#' + viewName);
             }
 
-            const views = ['dashboard', 'tasks', 'budget', 'campaign', 'new_games', 'daily_task', 'pin_request', 'sms', 'content_writer', 'prize_distribution', 'settings'];
+            const views = ['dashboard', 'tasks', 'budget', 'campaign', 'new_games', 'daily_task', 'pin_request', 'sms', 'content_writer', 'prize_distribution', 'winner_picker', 'settings'];
             views.forEach(v => {
                 const nav = document.getElementById(`nav-${v}`);
                 if (nav) {
