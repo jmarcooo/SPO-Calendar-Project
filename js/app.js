@@ -636,6 +636,7 @@ window.moveEventTooltip = (e) => {
                 window.events = tempEvents;
                 if (window.renderUI) window.renderUI();
                 if (window.updateCampaignDropdown) window.updateCampaignDropdown();
+                if (window.wpRefreshTaskDropdown) window.wpRefreshTaskDropdown();
 
                 if (window.currentDrawerTaskId) {
                     const t = window.events.find(ev => ev.id === window.currentDrawerTaskId);

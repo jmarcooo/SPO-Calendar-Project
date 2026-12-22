@@ -1,135 +1,189 @@
-<div id="view-winner-picker" class="space-y-6">
-    <!-- Top Header Card -->
-    <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <h3 class="text-xl leading-6 font-bold font-fun text-gingerbread-700 dark:text-amber-100 flex items-center gap-2">
-                <i class="fa-solid fa-mitten text-peppermint-500 text-base"></i>
-                <span>Winner Picker</span>
-            </h3>
-            <p class="mt-1 text-xs sm:text-sm text-stone-500 dark:text-slate-400">Randomly draw raffle and campaign winners from your participant list or uploaded sheet.</p>
+<div id="view-winner-picker" class="space-y-5">
+    <!-- Top Header & Campaign Task Binding -->
+    <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h3 class="text-xl leading-6 font-bold font-fun text-gingerbread-700 dark:text-amber-100 flex items-center gap-2">
+                    <i class="fa-solid fa-mitten text-peppermint-500 text-base"></i>
+                    <span>Winner Picker</span>
+                    <span class="text-[11px] font-sans font-semibold bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-700 dark:text-evergreen-300 border border-evergreen-200 dark:border-evergreen-800 px-2 py-0.5 rounded-full">
+                        <i class="fa-solid fa-hard-drive mr-1 text-[10px]"></i>Local Session Only
+                    </span>
+                </h3>
+                <p class="mt-1 text-xs sm:text-sm text-stone-500 dark:text-slate-400">
+                    Upload campaign posts, screen eligible entries (Round 1), rate finalists (Round 2), and pick top winners (Round 3). Saved locally across refreshes &mdash; never synced to the database, and cleared automatically on export.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <label class="inline-flex items-center justify-center px-4 py-2 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 transition-all cursor-pointer transform active:scale-95">
+                    <i class="fa-solid fa-file-arrow-up mr-2"></i>
+                    <span>Upload Campaign Posts</span>
+                    <input type="file" id="wp-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.wpHandleFileUpload(event)">
+                </label>
+                <button type="button" id="wp-clear-session-btn" onclick="window.wpConfirmClearLocalData()" class="hidden inline-flex items-center justify-center px-3.5 py-2 border border-peppermint-200 dark:border-peppermint-800/60 shadow-xs text-xs font-semibold rounded-xl text-peppermint-700 dark:text-peppermint-300 bg-peppermint-50 dark:bg-peppermint-900/30 hover:bg-peppermint-100 transition-colors">
+                    <i class="fa-solid fa-trash-can mr-1.5"></i> Clear Local Data
+                </button>
+            </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-            <label class="inline-flex items-center justify-center px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-xs text-sm font-semibold rounded-xl text-gingerbread-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-cream-200/50 dark:hover:bg-slate-700 transition-colors cursor-pointer">
-                <i class="fa-solid fa-file-import text-evergreen-600 mr-2"></i>
-                <span>Import Excel / CSV</span>
-                <input type="file" id="wp-file-input" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="window.wpHandleFileUpload(event)">
-            </label>
-            <button type="button" onclick="window.wpExportWinners()" class="inline-flex items-center justify-center px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-xs text-sm font-semibold rounded-xl text-gingerbread-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-cream-200/50 dark:hover:bg-slate-700 transition-colors">
-                <i class="fa-solid fa-file-excel text-evergreen-600 mr-2"></i> Export Winners
-            </button>
+
+        <!-- Event / Task Selector + Selected Task Details -->
+        <div class="pt-4 border-t border-cream-200 dark:border-slate-700 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <div class="lg:col-span-5">
+                <label for="wp-task-select" class="block text-xs font-semibold font-fun text-gingerbread-600 dark:text-amber-300/80 uppercase tracking-wide mb-1">
+                    Select Calendar Task / Campaign
+                </label>
+                <select id="wp-task-select" onchange="window.wpSelectTask(this.value)" class="block w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl text-stone-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-peppermint-400 focus:border-peppermint-400 cursor-pointer font-medium">
+                    <option value="">-- Select a Calendar Event / Task --</option>
+                </select>
+            </div>
+            <div class="lg:col-span-7" id="wp-selected-task-card">
+                <div class="px-4 py-3 rounded-xl bg-cream-100/70 dark:bg-slate-900/50 border border-dashed border-cream-300 dark:border-slate-700 text-xs text-stone-500 dark:text-slate-400 flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-days text-gingerbread-400"></i>
+                    <span>Pick a task from the Calendar to display its campaign details and tag your winner export.</span>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Main 12-Col Grid -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <!-- Left: Participants & Controls (5 cols) -->
-        <section class="xl:col-span-5 bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-5 space-y-4">
-            <div class="flex items-center justify-between gap-2 pb-3 border-b border-cream-200 dark:border-slate-700">
-                <div class="flex items-center gap-2">
-                    <h4 class="font-fun font-bold text-gingerbread-700 dark:text-amber-100 text-base">Participants</h4>
-                    <span id="wp-entry-count" class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-700/60">0 entries</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="window.wpShuffleEntries()" class="text-xs font-semibold text-gingerbread-600 dark:text-amber-300 hover:text-peppermint-600 px-2 py-1 rounded-lg hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors" title="Shuffle List">
-                        <i class="fa-solid fa-shuffle mr-1"></i>Shuffle
-                    </button>
-                    <button type="button" onclick="window.wpClearEntries()" class="text-xs font-semibold text-stone-400 hover:text-peppermint-600 px-2 py-1 rounded-lg hover:bg-peppermint-50 dark:hover:bg-slate-700 transition-colors" title="Clear List">
-                        <i class="fa-solid fa-trash-can mr-1"></i>Clear
-                    </button>
+    <!-- 3-Round Progress Stepper -->
+    <div id="wp-stepper" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <button type="button" id="wp-tab-1" onclick="window.wpSwitchRound(1)" class="text-left p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 bg-cream-50 dark:bg-slate-800 border-peppermint-500 shadow-festive">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-peppermint-500 text-white font-fun font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">1</span>
+                <div class="min-w-0">
+                    <p class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">Round 1: Eligible Posts</p>
+                    <p class="text-[11px] text-stone-500 dark:text-slate-400 truncate">Inspect &amp; select eligible entries</p>
                 </div>
             </div>
-
-            <div>
-                <label for="wp-campaign-label" class="block text-xs font-semibold font-fun text-gingerbread-600 dark:text-amber-300/80 uppercase tracking-wide mb-1">Campaign / Raffle Title (Optional)</label>
-                <input type="text" id="wp-campaign-label" placeholder="e.g. Holiday Grand Raffle Draw" class="block w-full px-3.5 py-2 text-sm bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl text-stone-700 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400 focus:border-peppermint-400 transition-all">
+            <div class="text-right shrink-0">
+                <span id="wp-r1-count" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-peppermint-100 dark:bg-peppermint-900/40 text-peppermint-700 dark:text-peppermint-300">0 / 0</span>
             </div>
+        </button>
 
-            <div>
-                <label for="wp-entries-input" class="block text-xs font-semibold font-fun text-gingerbread-600 dark:text-amber-300/80 uppercase tracking-wide mb-1">Entries (One Name / UID per line)</label>
-                <textarea id="wp-entries-input" rows="10" oninput="window.wpUpdateEntryCount()" placeholder="Paste participant names or user IDs here, one per line..." class="block w-full p-3.5 text-sm bg-white dark:bg-slate-900/60 border border-cream-300 dark:border-slate-600 rounded-xl text-stone-700 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400 focus:border-peppermint-400 font-mono leading-relaxed transition-all"></textarea>
-            </div>
-
-            <!-- Draw Options -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                    <label for="wp-winner-count" class="block text-xs font-semibold font-fun text-gingerbread-600 dark:text-amber-300/80 uppercase tracking-wide mb-1">Winners to Pick</label>
-                    <input type="number" id="wp-winner-count" min="1" max="500" value="1" class="block w-full px-3.5 py-2 text-sm font-bold font-fun bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl text-gingerbread-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-peppermint-400 focus:border-peppermint-400">
-                </div>
-                <div class="flex flex-col justify-center gap-2 pt-1">
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-slate-300 cursor-pointer select-none">
-                        <input type="checkbox" id="wp-dedupe" checked onchange="window.wpUpdateEntryCount()" class="rounded border-cream-300 text-peppermint-600 focus:ring-peppermint-400">
-                        <span>Remove duplicate entries</span>
-                    </label>
-                    <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 dark:text-slate-300 cursor-pointer select-none">
-                        <input type="checkbox" id="wp-exclude-past" checked onchange="window.wpUpdateEntryCount()" class="rounded border-cream-300 text-peppermint-600 focus:ring-peppermint-400">
-                        <span>Exclude previous winners</span>
-                    </label>
+        <button type="button" id="wp-tab-2" onclick="window.wpSwitchRound(2)" class="text-left p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 bg-cream-50 dark:bg-slate-800 border-cream-200 dark:border-slate-700 hover:border-amber-300">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-fun font-bold text-sm flex items-center justify-center shrink-0">2</span>
+                <div class="min-w-0">
+                    <p class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">Round 2: Rate Finalists</p>
+                    <p class="text-[11px] text-stone-500 dark:text-slate-400 truncate">Score &amp; shortlist for Round 3</p>
                 </div>
             </div>
+            <div class="text-right shrink-0">
+                <span id="wp-r2-count" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">0</span>
+            </div>
+        </button>
 
-            <button type="button" id="wp-pick-btn" onclick="window.wpPickWinners()" class="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 text-white font-fun font-bold text-base shadow-md shadow-peppermint-500/25 flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed">
-                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                <span>Pick Winner(s)</span>
+        <button type="button" id="wp-tab-3" onclick="window.wpSwitchRound(3)" class="text-left p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 bg-cream-50 dark:bg-slate-800 border-cream-200 dark:border-slate-700 hover:border-evergreen-300">
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="w-9 h-9 rounded-xl bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-700 dark:text-evergreen-300 font-fun font-bold text-sm flex items-center justify-center shrink-0">3</span>
+                <div class="min-w-0">
+                    <p class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">Round 3: Top Winners</p>
+                    <p class="text-[11px] text-stone-500 dark:text-slate-400 truncate">Pick top winners &amp; export</p>
+                </div>
+            </div>
+            <div class="text-right shrink-0">
+                <span id="wp-r3-count" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-700 dark:text-evergreen-300">0</span>
+            </div>
+        </button>
+    </div>
+
+    <!-- Empty Upload State (shown when no file uploaded yet) -->
+    <div id="wp-empty-state" class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border-2 border-dashed border-cream-300 dark:border-slate-600 p-10 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-peppermint-500 to-amber-500 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-md shadow-peppermint-500/20">
+            <i class="fa-solid fa-file-excel"></i>
+        </div>
+        <h4 class="font-fun font-bold text-lg text-gingerbread-700 dark:text-amber-100">Upload Campaign Posts Sheet to Start</h4>
+        <p class="text-xs sm:text-sm text-stone-500 dark:text-slate-400 mt-1.5 max-w-lg mx-auto">
+            Upload your campaign posts export (<code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code>). All post details, hashtags, engagement metrics, and image/video URLs will render inline so you can review without opening posts one by one.
+        </p>
+        <div class="mt-5">
+            <label class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 transition-all cursor-pointer">
+                <i class="fa-solid fa-cloud-arrow-up mr-2"></i>
+                <span>Choose Excel / CSV File</span>
+                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.wpHandleFileUpload(event)">
+            </label>
+        </div>
+    </div>
+
+    <!-- Active Workspace (shown once posts are loaded) -->
+    <div id="wp-workspace" class="hidden space-y-4">
+        <!-- Uploaded File Info + Round Action Bar -->
+        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-4 space-y-3">
+            <!-- Round-specific Top Action Strip -->
+            <div id="wp-round-action-bar" class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-cream-200 dark:border-slate-700">
+                <!-- Populated dynamically per round -->
+            </div>
+
+            <!-- Filter & Search Controls -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="relative flex-1 min-w-[220px] max-w-sm">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
+                        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                    </span>
+                    <input type="text" id="wp-search-input" oninput="window.wpApplyFilters()" placeholder="Search creator, title, content, hashtag, ID..." class="block w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl text-stone-700 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
+                </div>
+
+                <select id="wp-filter-creator-type" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Creator Types</option>
+                </select>
+
+                <select id="wp-filter-content-type" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Media Types</option>
+                </select>
+
+                <select id="wp-filter-game" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Games</option>
+                </select>
+
+                <select id="wp-filter-status" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Statuses</option>
+                </select>
+
+                <select id="wp-sort-select" onchange="window.wpApplyFilters()" class="text-xs bg-cream-100 dark:bg-slate-900 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-gingerbread-700 dark:text-amber-200 font-semibold focus:ring-peppermint-400 cursor-pointer">
+                    <option value="default">Sort: Default</option>
+                    <option value="judgeRating">Sort: Highest Judge Rating</option>
+                    <option value="engagements">Sort: Most Engagements</option>
+                    <option value="likes">Sort: Most Likes</option>
+                    <option value="impressions">Sort: Most Impressions</option>
+                    <option value="sheetRating">Sort: Highest Sheet Rating</option>
+                    <option value="newest">Sort: Newest Created</option>
+                </select>
+
+                <div class="ml-auto flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
+                    <span id="wp-showing-count" class="font-semibold"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cards Grid (Inline Full Details + Media Preview) -->
+        <div id="wp-posts-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Dynamically rendered post cards -->
+        </div>
+
+        <!-- Pagination Bar -->
+        <div id="wp-pagination" class="hidden bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <span id="wp-page-info" class="text-xs font-semibold text-stone-600 dark:text-slate-300"></span>
+            <div class="flex items-center gap-2">
+                <button type="button" id="wp-prev-page" onclick="window.wpChangePage(-1)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-cream-300 dark:border-slate-600 text-xs font-semibold text-gingerbread-700 dark:text-slate-200 hover:bg-cream-200/50 disabled:opacity-40">
+                    <i class="fa-solid fa-chevron-left mr-1"></i>Prev
+                </button>
+                <button type="button" id="wp-next-page" onclick="window.wpChangePage(1)" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-cream-300 dark:border-slate-600 text-xs font-semibold text-gingerbread-700 dark:text-slate-200 hover:bg-cream-200/50 disabled:opacity-40">
+                    Next<i class="fa-solid fa-chevron-right ml-1"></i>
+                </button>
+                <button type="button" id="wp-toggle-show-all" onclick="window.wpToggleShowAll()" class="px-3 py-1.5 rounded-lg bg-cream-100 dark:bg-slate-900 border border-cream-300 dark:border-slate-600 text-xs font-semibold text-gingerbread-700 dark:text-amber-200 hover:bg-cream-200/70">
+                    Show All
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Image Lightbox Modal for zoomed preview -->
+    <div id="wp-lightbox" class="fixed inset-0 bg-stone-900/80 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="window.wpCloseLightbox()">
+        <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
+            <button type="button" onclick="window.wpCloseLightbox()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-cream-50 text-gingerbread-700 hover:text-peppermint-600 shadow-lg flex items-center justify-center border border-cream-200">
+                <i class="fa-solid fa-xmark text-base"></i>
             </button>
-        </section>
-
-        <!-- Right: Winner Stage & Draw History (7 cols) -->
-        <section class="xl:col-span-7 space-y-6">
-            <!-- Reveal Stage Card -->
-            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 overflow-hidden">
-                <div class="px-5 py-4 border-b border-cream-200 dark:border-slate-700 flex items-center justify-between gap-2 bg-gradient-to-r from-peppermint-50/70 via-cream-50 to-amber-50/70 dark:from-slate-800 dark:to-slate-800">
-                    <h4 class="font-fun font-bold text-gingerbread-700 dark:text-amber-100 text-base flex items-center gap-2">
-                        <i class="fa-solid fa-trophy text-amber-500"></i>
-                        <span>Selected Winners</span>
-                    </h4>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="wp-copy-btn" onclick="window.wpCopyCurrentWinners()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-700 border border-cream-300 dark:border-slate-600 text-xs font-semibold text-gingerbread-700 dark:text-slate-200 hover:bg-cream-200/50 transition-colors">
-                            <i class="fa-regular fa-copy text-peppermint-500"></i> Copy List
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Live Rolling Banner -->
-                <div id="wp-rolling-stage" class="hidden p-10 text-center bg-gradient-to-br from-cream-50 via-amber-50/40 to-peppermint-50/40 dark:from-slate-800 dark:to-slate-900">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold uppercase tracking-wider mb-4 border border-amber-200 dark:border-amber-700/60">
-                        <i class="fa-solid fa-snowflake fa-spin"></i>
-                        <span>Drawing Winner...</span>
-                    </div>
-                    <div id="wp-rolling-name" class="text-2xl sm:text-4xl font-extrabold font-fun text-peppermint-600 dark:text-amber-200 truncate px-4 py-3">
-                        ...
-                    </div>
-                </div>
-
-                <!-- Results Container -->
-                <div id="wp-results-container" class="p-6">
-                    <div class="py-10 flex flex-col items-center justify-center text-center text-stone-500 dark:text-slate-400">
-                        <div class="w-16 h-16 rounded-2xl bg-amber-100/80 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800/50 text-amber-500 flex items-center justify-center text-3xl mb-3 shadow-inner">
-                            <i class="fa-solid fa-gifts"></i>
-                        </div>
-                        <p class="font-fun font-bold text-gingerbread-700 dark:text-amber-100 text-base">Ready to Draw Winners!</p>
-                        <p class="text-xs text-stone-500 dark:text-slate-400 mt-1 max-w-sm">Paste your participants on the left or import an Excel/CSV file, choose how many winners to pick, and click <strong>Pick Winner(s)</strong>.</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Draw History Card -->
-            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 overflow-hidden">
-                <div class="px-5 py-4 border-b border-cream-200 dark:border-slate-700 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <h4 class="font-fun font-bold text-gingerbread-700 dark:text-amber-100 text-base flex items-center gap-2">
-                            <i class="fa-solid fa-clock-rotate-left text-gingerbread-500 text-sm"></i>
-                            <span>Draw History</span>
-                        </h4>
-                        <span id="wp-history-count" class="bg-cream-200 dark:bg-slate-700 text-gingerbread-700 dark:text-slate-200 text-xs font-bold px-2 py-0.5 rounded-full">0</span>
-                    </div>
-                    <button type="button" onclick="window.wpClearHistory()" class="text-xs font-semibold text-stone-400 hover:text-peppermint-600 px-2.5 py-1 rounded-lg hover:bg-peppermint-50 dark:hover:bg-slate-700 transition-colors">
-                        <i class="fa-solid fa-trash-can mr-1"></i>Clear History
-                    </button>
-                </div>
-                <div id="wp-history-list" class="p-4 space-y-3 max-h-80 overflow-y-auto">
-                    <div class="py-6 text-center text-xs text-stone-400 dark:text-slate-500">No draws recorded yet.</div>
-                </div>
-            </div>
-        </section>
+            <img id="wp-lightbox-img" src="" alt="Preview" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl border-2 border-cream-200 object-contain bg-white">
+        </div>
     </div>
 </div>
