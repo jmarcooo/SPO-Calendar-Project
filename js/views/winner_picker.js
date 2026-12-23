@@ -54,7 +54,8 @@ async function loadLocalState() {
         ...createEmptyState(),
         ...data,
         totalBudget: Number(data.totalBudget) || 0,
-        creatorPrizes: (data.creatorPrizes && typeof data.creatorPrizes === 'object') ? data.creatorPrizes : {}
+        creatorPrizes: (data.creatorPrizes && typeof data.creatorPrizes === 'object') ? data.creatorPrizes : {},
+        posts: Array.isArray(data.posts) ? data.posts.map(p => ({ ...p, inRound2: Boolean(p.eligible) })) : []
     });
 
     try {
@@ -603,25 +604,22 @@ function updateStatusFilterOptions() {
     } else if (wpState.currentRound === 2) {
         statusSel.innerHTML = `
             <option value="All">All Round 2</option>
-            <option value="allocated">With Prize (> ₱0)</option>
+            <option value="allocated">Winners (Prize &gt; ₱0)</option>
             <option value="unallocated">No Prize (₱0)</option>
             <option value="unrated">Unrated Only</option>
             <option value="rated">Rated Only</option>
-            <option value="inRound3">Advancing to R3</option>
         `;
     } else {
         statusSel.innerHTML = `
-            <option value="All">All Finalists</option>
-            <option value="winners">Selected Winners Only</option>
-            <option value="nonwinners">Other Finalists</option>
+            <option value="All">All Winners</option>
         `;
     }
 }
 
 function getPostsForCurrentRound() {
     if (wpState.currentRound === 1) return wpState.posts;
-    if (wpState.currentRound === 2) return wpState.posts.filter(p => p.inRound2);
-    return wpState.posts.filter(p => p.inRound3);
+    if (wpState.currentRound === 2) return wpState.posts.filter(p => p.eligible);
+    return wpState.posts.filter(p => p.eligible && getCreatorPrize(p.creator) > 0);
 }
 
 function getFilteredSortedPosts() {
@@ -709,19 +707,28 @@ function getFilteredSortedPosts() {
 }
 
 // --- Round Stepper & Action Bars ---
+function getRound3WinnersSummary() {
+    const eligiblePosts = wpState.posts.filter(p => p.eligible);
+    const groups = groupPostsByCreator(eligiblePosts)
+        .filter(g => g.prize > 0)
+        .sort((a, b) => (b.prize - a.prize) || (b.entriesCount - a.entriesCount) || a.creator.localeCompare(b.creator, undefined, { sensitivity: 'base' }));
+
+    const totalPayout = round2(groups.reduce((sum, g) => sum + g.prize, 0));
+    const totalEntries = groups.reduce((sum, g) => sum + g.entriesCount, 0);
+    return { winners: groups, totalPayout, totalEntries };
+}
+
 function renderStepper() {
     const total = wpState.posts.length;
     const eligibleCount = wpState.posts.filter(p => p.eligible).length;
-    const r2Count = wpState.posts.filter(p => p.inRound2).length;
-    const r3Count = wpState.posts.filter(p => p.inRound3).length;
-    const winnerCount = wpState.posts.filter(p => p.inRound3 && p.isWinner).length;
+    const { winners } = getRound3WinnersSummary();
 
     const r1Badge = document.getElementById('wp-r1-count');
     const r2Badge = document.getElementById('wp-r2-count');
     const r3Badge = document.getElementById('wp-r3-count');
     if (r1Badge) r1Badge.innerText = `${eligibleCount} / ${total}`;
-    if (r2Badge) r2Badge.innerText = `${r2Count}`;
-    if (r3Badge) r3Badge.innerText = winnerCount > 0 ? `${winnerCount} 🏆 / ${r3Count}` : `${r3Count}`;
+    if (r2Badge) r2Badge.innerText = `${eligibleCount}`;
+    if (r3Badge) r3Badge.innerText = winners.length > 0 ? `${winners.length} 🏆` : '0';
 
     const configs = [
         { id: 'wp-tab-1', round: 1, activeBorder: 'border-peppermint-500 shadow-festive', idleBorder: 'border-cream-200 dark:border-slate-700 hover:border-peppermint-300' },
@@ -758,7 +765,7 @@ function getCreatorPrize(creator) {
 }
 
 function getRound2BudgetSummary() {
-    const r2Creators = new Set(wpState.posts.filter(p => p.inRound2).map(p => p.creator || 'Unknown'));
+    const r2Creators = new Set(wpState.posts.filter(p => p.eligible).map(p => p.creator || 'Unknown'));
     let allocated = 0;
     let allocatedUsers = 0;
     r2Creators.forEach(c => {
@@ -768,8 +775,9 @@ function getRound2BudgetSummary() {
             allocatedUsers++;
         }
     });
+    allocated = round2(allocated);
     const total = Math.max(0, Number(wpState.totalBudget) || 0);
-    const remaining = total - allocated;
+    const remaining = round2(total - allocated);
     const pct = total > 0 ? Math.round((allocated / total) * 100) : (allocated > 0 ? 100 : 0);
     return { total, allocated, remaining, allocatedUsers, totalCreators: r2Creators.size, pct };
 }
@@ -836,6 +844,21 @@ window.wpSetTotalBudget = (val) => {
     scheduleBudgetSave(false);
 };
 
+window.wpResetBudget = async () => {
+    wpState.totalBudget = 0;
+    wpState.creatorPrizes = {};
+    const budgetInput = document.getElementById('wp-budget-input');
+    const bulkAmount = document.getElementById('wp-bulk-prize-amount');
+    if (budgetInput) budgetInput.value = '';
+    if (bulkAmount) bulkAmount.value = '';
+    await saveLocalState();
+    renderStepper();
+    renderRoundActionBar();
+    renderRound2BudgetBar();
+    renderPostsGrid();
+    if (window.showToast) window.showToast('Budget and prize allocations reset!', 'success');
+};
+
 window.wpUpdateCreatorPrize = (inputEl, immediateSave = false) => {
     const creatorKey = inputEl?.dataset?.wpCreatorPrize;
     if (!creatorKey) return;
@@ -849,18 +872,27 @@ window.wpUpdateCreatorPrize = (inputEl, immediateSave = false) => {
         delete wpState.creatorPrizes[creatorKey];
     }
 
-    // Highlight input wrapper cleanly when a prize > 0 is allocated
+    const hasPrize = getCreatorPrize(creatorKey) > 0;
     const wrap = inputEl.closest('[data-wp-prize-wrap]');
     if (wrap) {
-        const hasPrize = getCreatorPrize(creatorKey) > 0;
         wrap.classList.toggle('border-evergreen-400', hasPrize);
-        wrap.classList.toggle('bg-evergreen-50/70', hasPrize);
+        wrap.classList.toggle('bg-evergreen-50/80', hasPrize);
         wrap.classList.toggle('dark:bg-evergreen-900/30', hasPrize);
         wrap.classList.toggle('border-cream-300', !hasPrize);
         wrap.classList.toggle('bg-white', !hasPrize);
     }
 
+    const row = inputEl.closest('tr[data-wp-creator-row]');
+    const statusCell = row ? row.querySelector('[data-wp-winner-cell]') : null;
+    if (statusCell) {
+        statusCell.innerHTML = hasPrize
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-evergreen-600 text-white"><i class="fa-solid fa-trophy mr-1 text-[9px]"></i>Winner</span>'
+            : '<span class="text-[11px] text-stone-400 dark:text-slate-500">&mdash;</span>';
+    }
+
     renderRound2BudgetBar();
+    renderStepper();
+    renderRoundActionBar();
     scheduleBudgetSave(immediateSave);
 };
 
@@ -883,25 +915,25 @@ function renderRoundActionBar() {
                         Unselect Filtered
                     </button>
                 </div>
+                <span class="hidden xl:inline-flex items-center gap-1 text-[11px] text-stone-500 dark:text-slate-400">
+                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                    <span>Tip: Click a card's text to toggle Eligible (auto-syncs to Round 2)</span>
+                </span>
             </div>
-            <button type="button" onclick="window.wpMoveToRound2()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
-                <span>Move Eligible to 2nd Round (${eligibleCount})</span>
+            <button type="button" onclick="window.wpSwitchRound(2)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
+                <span>Prize Distribution (${eligibleCount})</span>
                 <i class="fa-solid fa-arrow-right"></i>
             </button>
         `;
     } else if (wpState.currentRound === 2) {
-        const r2Posts = wpState.posts.filter(p => p.inRound2);
+        const r2Posts = wpState.posts.filter(p => p.eligible);
         const uniqueCreatorsCount = new Set(r2Posts.map(p => p.creator || 'Unknown')).size;
-        const ratedCount = r2Posts.filter(p => p.judgeRating > 0).length;
-        const r3Ready = r2Posts.filter(p => p.inRound3).length;
+        const { winners } = getRound3WinnersSummary();
         bar.innerHTML = `
             <div class="flex flex-wrap items-center gap-2.5">
                 ${fileMeta}
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-cream-200/80 dark:bg-slate-700 text-gingerbread-700 dark:text-amber-200 border border-cream-300 dark:border-slate-600">
                     <i class="fa-solid fa-users mr-1 text-[10px]"></i>${uniqueCreatorsCount} Creator${uniqueCreatorsCount === 1 ? '' : 's'}
-                </span>
-                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
-                    Rated: ${ratedCount} / ${r2Posts.length}
                 </span>
                 <div class="flex items-center gap-1">
                     <button type="button" onclick="window.wpSetAllCreatorGroups(true)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-gingerbread-700 dark:text-slate-200 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">
@@ -912,54 +944,26 @@ function renderRoundActionBar() {
                     </button>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center gap-1.5 text-xs bg-cream-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-cream-200 dark:border-slate-700">
-                    <span class="font-semibold text-stone-600 dark:text-slate-300">Auto-advance:</span>
-                    <select id="wp-min-star-select" onchange="window.wpSetMinStar(this.value)" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg py-1 pl-2 pr-6 font-bold text-amber-700 dark:text-amber-300 cursor-pointer">
-                        <option value="prize" ${wpMinStarThreshold === 'prize' ? 'selected' : ''}>Prize &gt; ₱0</option>
-                        <option value="5" ${wpMinStarThreshold === 5 ? 'selected' : ''}>5 ★ Only</option>
-                        <option value="4" ${wpMinStarThreshold === 4 ? 'selected' : ''}>≥ 4 ★</option>
-                        <option value="3" ${wpMinStarThreshold === 3 ? 'selected' : ''}>≥ 3 ★</option>
-                        <option value="1" ${wpMinStarThreshold === 1 ? 'selected' : ''}>All Rated (≥ 1 ★)</option>
-                    </select>
-                    <button type="button" onclick="window.wpSelectByMinRating()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-fun font-bold text-xs transition-colors">
-                        Apply
-                    </button>
-                </div>
-                <button type="button" onclick="window.wpMoveToRound3()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
-                    <span>Go to 3rd Round (${r3Ready})</span>
-                    <i class="fa-solid fa-arrow-right"></i>
-                </button>
-            </div>
+            <button type="button" onclick="window.wpSwitchRound(3)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
+                <span>Winners Summary (${winners.length})</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
         `;
     } else {
-        const r3Posts = wpState.posts.filter(p => p.inRound3);
-        const winners = r3Posts.filter(p => p.isWinner);
-        const winnersCount = winners.length;
-        const uniqueWinnerCreators = [...new Set(winners.map(p => p.creator || 'Unknown'))];
-        const winnersPrizeTotal = uniqueWinnerCreators.reduce((sum, c) => sum + getCreatorPrize(c), 0);
+        const { winners, totalPayout } = getRound3WinnersSummary();
         bar.innerHTML = `
             <div class="flex flex-wrap items-center gap-2.5">
                 ${fileMeta}
-                ${winnersPrizeTotal > 0 ? `
-                    <span class="text-xs font-bold font-fun px-2.5 py-1 rounded-full bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-800 dark:text-evergreen-300 border border-evergreen-200 dark:border-evergreen-800">
-                        <i class="fa-solid fa-coins mr-1 text-[10px]"></i>Winners Prize Total: ${formatPHP(winnersPrizeTotal)}
-                    </span>
-                ` : ''}
-                <div class="flex items-center gap-1.5 text-xs bg-cream-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-cream-200 dark:border-slate-700">
-                    <span class="font-semibold text-stone-600 dark:text-slate-300">Top</span>
-                    <input type="number" id="wp-top-n-input" min="1" max="100" value="${wpTopN}" onchange="window.wpSetTopN(this.value)" class="w-14 py-0.5 px-2 text-xs font-bold font-fun text-center bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg text-gingerbread-700 dark:text-white">
-                    <button type="button" onclick="window.wpPickTopNWinners()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-fun font-bold text-xs transition-colors">
-                        <i class="fa-solid fa-crown mr-1"></i>Pick Top ${wpTopN}
-                    </button>
-                    <button type="button" onclick="window.wpRandomPickFromFinalists()" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border border-cream-300 dark:border-slate-600 text-gingerbread-700 dark:text-amber-200 hover:bg-cream-200/60 font-semibold text-xs transition-colors" title="Randomly pick Top N from Round 3 finalists">
-                        <i class="fa-solid fa-dice mr-1 text-peppermint-500"></i>Random Draw
-                    </button>
-                </div>
+                <span class="text-xs font-bold font-fun px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                    <i class="fa-solid fa-trophy text-amber-500 mr-1 text-[10px]"></i>${winners.length} Winner${winners.length === 1 ? '' : 's'}
+                </span>
+                <span class="text-xs font-bold font-fun px-2.5 py-1 rounded-full bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-800 dark:text-evergreen-300 border border-evergreen-200 dark:border-evergreen-800">
+                    <i class="fa-solid fa-coins mr-1 text-[10px]"></i>Total Payout: ${formatPHP(totalPayout)}
+                </span>
             </div>
             <button type="button" onclick="window.wpExportAndClear()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-evergreen-600 hover:bg-evergreen-700 shadow-md shadow-evergreen-600/20 transition-all transform active:scale-95">
                 <i class="fa-solid fa-file-excel"></i>
-                <span>Export Winners (${winnersCount}) &amp; Clear Local Data</span>
+                <span>Export Winners Summary (${winners.length}) &amp; Clear Local Data</span>
             </button>
         `;
     }
@@ -1296,9 +1300,6 @@ function renderRoundFooterControls(post) {
                 </button>
             `;
         }
-        const r3BtnClass = post.inRound3
-            ? 'bg-evergreen-600 hover:bg-evergreen-700 text-white border-evergreen-600'
-            : 'bg-white dark:bg-slate-700 hover:bg-amber-50 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
 
         return `
             <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 space-y-2">
@@ -1307,69 +1308,34 @@ function renderRoundFooterControls(post) {
                         ${starsHtml}
                         <span class="ml-1 text-[11px] font-bold font-fun text-amber-700 dark:text-amber-300">${post.judgeRating ? `${post.judgeRating}/5` : 'Unrated'}</span>
                     </div>
-                    <button type="button" onclick="window.wpToggleRound3('${esc(post.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-fun font-bold transition-all ${r3BtnClass}">
-                        <i class="fa-solid ${post.inRound3 ? 'fa-check' : 'fa-arrow-right'}"></i>
-                        <span>${post.inRound3 ? 'In R3' : 'To R3'}</span>
-                    </button>
-                </div>
-                <div class="flex items-center gap-1.5">
-                    <input type="text" value="${esc(post.judgeNote || '')}" onchange="window.wpSetNote('${esc(post.id)}', this.value)" placeholder="Optional judge note..." class="block flex-1 min-w-0 px-2.5 py-1 text-[11px] bg-cream-100/70 dark:bg-slate-900/60 border border-cream-200 dark:border-slate-700 rounded-lg text-stone-700 dark:text-slate-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
                     ${copyUrlBtn}
+                </div>
+                <div>
+                    <input type="text" value="${esc(post.judgeNote || '')}" onchange="window.wpSetNote('${esc(post.id)}', this.value)" placeholder="Optional judge note..." class="block w-full px-2.5 py-1 text-[11px] bg-cream-100/70 dark:bg-slate-900/60 border border-cream-200 dark:border-slate-700 rounded-lg text-stone-700 dark:text-slate-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
                 </div>
             </div>
         `;
     }
 
-    // Round 3 Controls
-    const winBtnClass = post.isWinner
-        ? 'bg-gradient-to-r from-peppermint-500 to-amber-500 text-white border-transparent shadow-md shadow-peppermint-500/20'
-        : 'bg-white dark:bg-slate-700 hover:bg-amber-50 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
-    const creatorPrize = getCreatorPrize(post.creator);
-
-    return `
-        <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1.5 text-[11px] min-w-0 flex-wrap">
-                    <span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 shrink-0">
-                        <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>${post.judgeRating || 0}/5
-                    </span>
-                    ${creatorPrize > 0 ? `
-                        <span class="px-1.5 py-0.5 rounded-full bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-800 dark:text-evergreen-300 font-bold font-fun border border-evergreen-200 dark:border-evergreen-800 shrink-0">
-                            ${formatPHP(creatorPrize)}
-                        </span>
-                    ` : ''}
-                    ${post.judgeNote ? `<span class="text-stone-500 dark:text-slate-400 italic truncate" title="${esc(post.judgeNote)}">"${esc(post.judgeNote)}"</span>` : ''}
-                </div>
-                ${copyUrlBtn}
-            </div>
-            <div class="flex items-center justify-end gap-1.5">
-                ${post.isWinner ? `
-                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-gingerbread-700 dark:text-amber-200">
-                        <span>#</span>
-                        <input type="number" min="1" max="999" value="${post.winnerRank || 1}" onchange="window.wpSetWinnerRank('${esc(post.id)}', this.value)" class="w-11 py-0.5 px-1 text-[11px] font-bold font-fun text-center bg-white dark:bg-slate-800 border border-amber-300 rounded-md">
-                    </label>
-                ` : ''}
-                <button type="button" onclick="window.wpToggleWinner('${esc(post.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-fun font-bold transition-all ${winBtnClass}">
-                    <i class="fa-solid fa-crown"></i>
-                    <span>${post.isWinner ? 'Top Winner' : 'Select Winner'}</span>
-                </button>
-            </div>
-        </div>
-    `;
+    return '';
 }
 
+window.wpCardTextClick = (event, postId) => {
+    if (wpState.currentRound !== 1) return;
+    const selectedText = window.getSelection ? window.getSelection().toString().trim() : '';
+    if (selectedText) return;
+    if (event && event.target && event.target.closest('button, a, input, select, textarea, label')) return;
+    window.wpToggleEligible(postId);
+};
+
 function renderPostCard(post) {
-    const isHighlighted = (wpState.currentRound === 1 && post.eligible)
-        || (wpState.currentRound === 2 && post.inRound3)
-        || (wpState.currentRound === 3 && post.isWinner);
+    const isRound1 = wpState.currentRound === 1;
+    const isHighlighted = (isRound1 && post.eligible)
+        || (wpState.currentRound === 2 && getCreatorPrize(post.creator) > 0);
 
     const cardBorder = isHighlighted
-        ? (wpState.currentRound === 3 ? 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-700/60' : 'border-evergreen-400 ring-1 ring-evergreen-200 dark:ring-evergreen-800/60')
+        ? 'border-evergreen-400 ring-1 ring-evergreen-200 dark:ring-evergreen-800/60'
         : 'border-cream-200 dark:border-slate-700';
-
-    const rankRibbon = (wpState.currentRound === 3 && post.isWinner)
-        ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs shrink-0"><i class="fa-solid fa-trophy mr-0.5"></i>#${post.winnerRank || 1}</span>`
-        : '';
 
     // Show hashtags as plain text inline (no badge/pill containers); include any missing tags for sessions loaded before inline-hashtag update
     const combinedLower = `${post.title || ''} ${post.content || ''}`.toLowerCase();
@@ -1377,13 +1343,19 @@ function renderPostCard(post) {
     const displayContent = [post.content || '', missingPlainTags.join(' ')].filter(Boolean).join(post.content ? '\n' : '');
 
     const activeMediaIdx = wpCardMediaIndex.get(post.id) || 0;
+    const textShortcutAttrs = isRound1
+        ? `data-wp-text-shortcut="true" onclick="window.wpCardTextClick(event, '${esc(post.id)}')" title="Click anywhere on the text to toggle Eligible"`
+        : '';
+    const textShortcutClasses = isRound1
+        ? 'cursor-pointer rounded-xl -m-1.5 p-1.5 hover:bg-cream-100/80 dark:hover:bg-slate-700/40 transition-colors'
+        : '';
 
     return `
-        <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} overflow-hidden transition-all">
+        <article data-wp-post-card="${esc(post.id)}" class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} overflow-hidden transition-all">
             <div class="grid grid-cols-1 sm:grid-cols-2 h-full">
                 <!-- LEFT 50%: Post Details Only -->
                 <div class="p-3 flex flex-col justify-between min-w-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-slate-700">
-                    <div>
+                    <div ${textShortcutAttrs} class="${textShortcutClasses}">
                         <!-- Card Header: Post Type Icon + Content ID (quick copy) + Date Created | Content Level -->
                         <div class="flex items-start justify-between gap-1.5 pb-2 border-b border-cream-200/80 dark:border-slate-700">
                             <div class="flex items-center gap-2 min-w-0">
@@ -1397,7 +1369,6 @@ function renderPostCard(post) {
                                     </div>
                                     <div class="text-[9px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
                                         <span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime || '-')}</span>
-                                        ${rankRibbon}
                                         ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
                                     </div>
                                 </div>
@@ -1490,8 +1461,8 @@ function getSortedRound2Groups(filteredPosts) {
             cmp = (a.maxRating - b.maxRating) || (a.ratedCount - b.ratedCount);
         } else if (wpR2SortCol === 'prize') {
             cmp = a.prize - b.prize;
-        } else if (wpR2SortCol === 'inR3') {
-            cmp = a.r3Count - b.r3Count;
+        } else if (wpR2SortCol === 'winner') {
+            cmp = ((a.prize > 0 ? 1 : 0) - (b.prize > 0 ? 1 : 0)) || (a.prize - b.prize);
         }
         if (cmp !== 0) return cmp * dir;
         return a.creator.localeCompare(b.creator, undefined, { sensitivity: 'base' });
@@ -1681,6 +1652,8 @@ window.wpApplyBulkPrizeAction = async () => {
     }
 
     await saveLocalState();
+    renderStepper();
+    renderRoundActionBar();
     renderRound2BudgetBar();
     renderPostsGrid();
     window.wpUpdateBulkPrizePreview();
@@ -1769,9 +1742,9 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
                         <input type="number" min="0" step="any" data-wp-creator-prize="${esc(group.key)}" value="${hasPrize ? creatorPrize : ''}" placeholder="0" oninput="window.wpUpdateCreatorPrize(this, false)" onchange="window.wpUpdateCreatorPrize(this, true)" class="w-24 py-0.5 px-1 text-xs font-fun font-extrabold text-right bg-transparent border-0 focus:ring-0 text-gingerbread-700 dark:text-white placeholder-stone-300 dark:placeholder-slate-500">
                     </div>
                 </td>
-                <td class="px-3 py-2.5 whitespace-nowrap text-right">
-                    ${group.r3Count > 0
-                        ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-evergreen-600 text-white"><i class="fa-solid fa-check mr-1 text-[9px]"></i>${group.r3Count} in R3</span>`
+                <td data-wp-winner-cell="true" class="px-3 py-2.5 whitespace-nowrap text-right">
+                    ${hasPrize
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-evergreen-600 text-white"><i class="fa-solid fa-trophy mr-1 text-[9px]"></i>Winner</span>'
                         : '<span class="text-[11px] text-stone-400 dark:text-slate-500">&mdash;</span>'}
                 </td>
                 <td class="px-3 py-2.5 w-10 text-center">
@@ -1807,7 +1780,7 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
                             ${renderR2SortHeader('topLevel', 'Top Level', true)}
                             ${renderR2SortHeader('rating', 'Rated', true)}
                             ${renderR2SortHeader('prize', 'Prize (₱)', true)}
-                            ${renderR2SortHeader('inR3', 'Round 3', true)}
+                            ${renderR2SortHeader('winner', 'Status', true)}
                             <th class="px-3 py-3 w-10 text-center" title="Expand entries">
                                 <i class="fa-solid fa-layer-group text-[10px] opacity-60"></i>
                             </th>
@@ -1825,6 +1798,191 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
     initInlineHlsVideos();
 }
 
+window.wpCopyWinnerUrls = (btnEl) => {
+    const creatorKey = btnEl?.dataset?.winnerKey;
+    if (!creatorKey) return;
+    const { winners } = getRound3WinnersSummary();
+    const w = winners.find(x => x.key === creatorKey);
+    if (!w) return;
+    const urls = w.posts.map(p => buildPostUrl(p.cardId)).filter(Boolean);
+    if (urls.length === 0) return;
+    window.wpCopyText(urls.join('\n'), urls.length === 1 ? 'Post URL' : `${urls.length} Post URLs`, btnEl);
+};
+
+function renderRound3Summary(grid, showingEl, paginationEl) {
+    const { winners, totalPayout, totalEntries } = getRound3WinnersSummary();
+    const { total: totalBudget, remaining } = getRound2BudgetSummary();
+    const isOverBudget = remaining < 0;
+
+    grid.className = 'w-full space-y-4';
+    if (paginationEl) paginationEl.classList.add('hidden');
+    if (showingEl) showingEl.innerText = `${winners.length} winner${winners.length === 1 ? '' : 's'}`;
+
+    if (winners.length === 0) {
+        grid.innerHTML = `
+            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 shadow-festive p-10 text-center space-y-3">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-900/40 text-amber-500 flex items-center justify-center text-2xl">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h4 class="font-fun font-bold text-base text-gingerbread-700 dark:text-amber-100">No Winners Yet</h4>
+                <p class="text-xs text-stone-500 dark:text-slate-400 max-w-md mx-auto">
+                    Assign prize amounts in <strong>Round 2: Prize Distribution</strong> and winners will appear here automatically with their total payout ready to export.
+                </p>
+                <div>
+                    <button type="button" onclick="window.wpSwitchRound(2)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md transition-all">
+                        <i class="fa-solid fa-coins"></i>
+                        <span>Go to Prize Distribution</span>
+                    </button>
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    const budgetStatusCard = totalBudget > 0
+        ? `
+            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-4 border ${isOverBudget ? 'border-peppermint-300 dark:border-peppermint-700' : 'border-cream-200 dark:border-slate-700'} shadow-festive">
+                <p class="text-[11px] font-fun font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">${isOverBudget ? 'Over Budget' : 'Budget Remaining'}</p>
+                <p class="text-2xl font-fun font-extrabold mt-1 ${isOverBudget ? 'text-peppermint-600 dark:text-peppermint-400' : 'text-sky-700 dark:text-sky-300'}">${isOverBudget ? `-${formatPHP(Math.abs(remaining))}` : formatPHP(remaining)}</p>
+                <p class="text-[11px] text-stone-500 dark:text-slate-400 mt-1">Limit: ${formatPHP(totalBudget)}</p>
+            </div>
+        `
+        : `
+            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-4 border border-cream-200 dark:border-slate-700 shadow-festive">
+                <p class="text-[11px] font-fun font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">Budget Cap</p>
+                <p class="text-lg font-fun font-extrabold mt-1.5 text-gingerbread-600 dark:text-amber-200">No Limit Set</p>
+                <p class="text-[11px] text-stone-500 dark:text-slate-400 mt-1">Optional in Round 2</p>
+            </div>
+        `;
+
+    const rowsHtml = winners.map((w, idx) => {
+        const rank = idx + 1;
+        const rankBadge = rank === 1
+            ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-fun font-bold bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-crown text-amber-500 text-[10px]"></i>#1</span>'
+            : (rank === 2
+                ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-fun font-bold bg-stone-200 text-stone-700 border border-stone-300"><i class="fa-solid fa-medal text-stone-500 text-[10px]"></i>#2</span>'
+                : (rank === 3
+                    ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-fun font-bold bg-orange-100 text-orange-800 border border-orange-300"><i class="fa-solid fa-medal text-orange-500 text-[10px]"></i>#3</span>'
+                    : `<span class="font-fun font-bold text-xs text-stone-500 dark:text-slate-400">#${rank}</span>`));
+
+        const userTypeBadges = w.userTypes.map(ut =>
+            `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(ut)}</span>`
+        ).join(' ');
+
+        return `
+            <tr data-wp-winner-summary-row="true" class="bg-cream-50 dark:bg-slate-800 hover:bg-cream-100/70 dark:hover:bg-slate-700/40 transition-colors">
+                <td class="px-3.5 py-3 whitespace-nowrap">${rankBadge}</td>
+                <td class="px-3.5 py-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-peppermint-500 to-amber-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                            ${esc(w.creator.charAt(0).toUpperCase())}
+                        </div>
+                        <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate max-w-[240px]" title="${esc(w.creator)}">${esc(w.creator)}</span>
+                    </div>
+                </td>
+                <td class="px-3.5 py-3 whitespace-nowrap">${userTypeBadges || '<span class="text-xs text-stone-400">-</span>'}</td>
+                <td class="px-3.5 py-3 whitespace-nowrap text-right">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
+                        ${w.entriesCount} ${w.entriesCount === 1 ? 'entry' : 'entries'}
+                    </span>
+                </td>
+                <td class="px-3.5 py-3 whitespace-nowrap text-right">
+                    ${w.topLevel >= 0 ? renderLevelBadge(w.topLevel) : '<span class="text-xs text-stone-400">-</span>'}
+                </td>
+                <td class="px-3.5 py-3 whitespace-nowrap text-right">
+                    <span class="font-fun font-extrabold text-sm text-evergreen-700 dark:text-evergreen-300">${formatPHP(w.prize)}</span>
+                </td>
+                <td class="px-3.5 py-3 whitespace-nowrap text-right">
+                    <button type="button" data-winner-key="${esc(w.key)}" onclick="window.wpCopyWinnerUrls(this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 hover:bg-peppermint-50 dark:hover:bg-peppermint-900/30 text-gingerbread-700 dark:text-amber-200 hover:text-peppermint-600 border border-cream-300 dark:border-slate-600 text-[11px] font-semibold transition-colors" title="Copy Post URL${w.entriesCount > 1 ? 's' : ''}">
+                        <i class="fa-solid fa-link text-[10px]"></i>
+                        <span>${w.entriesCount === 1 ? 'Copy URL' : `Copy ${w.entriesCount} URLs`}</span>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    grid.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-4 border border-cream-200 dark:border-slate-700 shadow-festive">
+                <p class="text-[11px] font-fun font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">Total Winners</p>
+                <p id="wp-r3-kpi-winners" class="text-2xl font-fun font-extrabold mt-1 text-gingerbread-700 dark:text-amber-100">${winners.length}</p>
+                <p class="text-[11px] text-stone-500 dark:text-slate-400 mt-1">Creators with allocated prizes</p>
+            </div>
+            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-4 border border-cream-200 dark:border-slate-700 shadow-festive">
+                <p class="text-[11px] font-fun font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">Winning Entries</p>
+                <p id="wp-r3-kpi-entries" class="text-2xl font-fun font-extrabold mt-1 text-gingerbread-700 dark:text-amber-100">${totalEntries}</p>
+                <p class="text-[11px] text-stone-500 dark:text-slate-400 mt-1">Eligible posts by winners</p>
+            </div>
+            <div class="bg-gradient-to-br from-evergreen-50 to-cream-50 dark:from-evergreen-900/30 dark:to-slate-800 rounded-2xl p-4 border border-evergreen-200 dark:border-evergreen-800 shadow-festive">
+                <p class="text-[11px] font-fun font-bold uppercase tracking-wider text-evergreen-700 dark:text-evergreen-300">Total Prize Payout</p>
+                <p id="wp-r3-kpi-payout" class="text-2xl font-fun font-extrabold mt-1 text-evergreen-700 dark:text-evergreen-300">${formatPHP(totalPayout)}</p>
+                <p class="text-[11px] text-evergreen-700/80 dark:text-evergreen-300/80 mt-1">Avg ${formatPHP(round2(totalPayout / winners.length))} / winner</p>
+            </div>
+            ${budgetStatusCard}
+        </div>
+
+        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-4 py-3 bg-cream-100/80 dark:bg-slate-900/60 border-b border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-500"></i>
+                    <h4 class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100">Winners Payout Summary</h4>
+                </div>
+                <span class="text-[11px] text-stone-500 dark:text-slate-400">Sorted by highest prize amount</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table id="wp-r3-summary-table" class="w-full text-left border-collapse">
+                    <thead class="bg-cream-100/90 dark:bg-slate-900/80 border-b border-cream-200 dark:border-slate-700 text-[11px] font-fun font-bold uppercase tracking-wider text-gingerbread-600 dark:text-amber-300/90">
+                        <tr>
+                            <th class="px-3.5 py-3">Rank</th>
+                            <th class="px-3.5 py-3">Winner (Creator)</th>
+                            <th class="px-3.5 py-3">User Type</th>
+                            <th class="px-3.5 py-3 text-right">Eligible Entries</th>
+                            <th class="px-3.5 py-3 text-right">Top Level</th>
+                            <th class="px-3.5 py-3 text-right">Prize Amount (₱)</th>
+                            <th class="px-3.5 py-3 text-right">Post URL</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-cream-200/80 dark:divide-slate-700/80 text-xs">
+                        ${rowsHtml}
+                    </tbody>
+                    <tfoot class="bg-evergreen-50/70 dark:bg-evergreen-900/20 border-t-2 border-evergreen-200 dark:border-evergreen-800">
+                        <tr>
+                            <td colspan="3" class="px-3.5 py-3 font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100">
+                                Total Payout (${winners.length} Winner${winners.length === 1 ? '' : 's'})
+                            </td>
+                            <td class="px-3.5 py-3 text-right font-fun font-bold text-xs text-stone-600 dark:text-slate-300">
+                                ${totalEntries} ${totalEntries === 1 ? 'entry' : 'entries'}
+                            </td>
+                            <td class="px-3.5 py-3"></td>
+                            <td id="wp-r3-table-total" class="px-3.5 py-3 text-right font-fun font-extrabold text-base text-evergreen-700 dark:text-evergreen-300">
+                                ${formatPHP(totalPayout)}
+                            </td>
+                            <td class="px-3.5 py-3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 shadow-festive p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-stone-600 dark:text-slate-300">
+                <i class="fa-solid fa-circle-info text-peppermint-500 mr-1.5"></i>
+                Exporting downloads the Excel summary (Winners Summary + Entry Details) and clears this browser's local Winner Picker session.
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="window.wpSwitchRound(2)" class="px-3.5 py-2 rounded-xl text-xs font-fun font-bold bg-white dark:bg-slate-700 text-gingerbread-700 dark:text-slate-200 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">
+                    <i class="fa-solid fa-arrow-left mr-1"></i>Edit Prizes
+                </button>
+                <button type="button" onclick="window.wpExportAndClear()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-evergreen-600 hover:bg-evergreen-700 shadow-md shadow-evergreen-600/20 transition-all transform active:scale-95">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Export Winners Summary (.xlsx) &amp; Clear Local Data</span>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
 function renderPostsGrid() {
     const grid = document.getElementById('wp-posts-grid');
     const showingEl = document.getElementById('wp-showing-count');
@@ -1832,6 +1990,12 @@ function renderPostsGrid() {
     if (!grid) return;
 
     destroyAllHlsInstances();
+
+    // Round 3: Winners Summary ONLY (list of all winners, prize amounts & export)
+    if (wpState.currentRound === 3) {
+        renderRound3Summary(grid, showingEl, paginationEl);
+        return;
+    }
 
     const filtered = getFilteredSortedPosts();
     const totalFiltered = filtered.length;
@@ -1843,9 +2007,7 @@ function renderPostsGrid() {
         if (wpState.currentRound === 2 && window.wpUpdateBulkPrizePreview) window.wpUpdateBulkPrizePreview();
         const emptyMsg = wpState.currentRound === 1
             ? 'No posts match your current filters.'
-            : (wpState.currentRound === 2
-                ? 'No posts in Round 2 yet. Select eligible posts in Round 1 and click "Move Eligible to 2nd Round".'
-                : 'No finalists in Round 3 yet. Rate posts in Round 2 and advance them to Round 3.');
+            : 'No eligible posts yet. Click any post card in Round 1 to mark it eligible — it will appear here automatically.';
         grid.innerHTML = `
             <div class="col-span-full bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 p-10 text-center text-stone-500 dark:text-slate-400">
                 <i class="fa-solid fa-snowflake text-3xl text-gingerbread-200 dark:text-slate-600 mb-2"></i>
@@ -1901,10 +2063,12 @@ function renderWorkspace() {
     const emptyEl = document.getElementById('wp-empty-state');
     const wsEl = document.getElementById('wp-workspace');
     const clearBtn = document.getElementById('wp-clear-session-btn');
+    const stickyBar = document.getElementById('wp-sticky-toolbar');
 
     if (emptyEl) emptyEl.classList.toggle('hidden', hasPosts);
     if (wsEl) wsEl.classList.toggle('hidden', !hasPosts);
     if (clearBtn) clearBtn.classList.toggle('hidden', !hasPosts);
+    if (stickyBar) stickyBar.classList.toggle('hidden', wpState.currentRound === 3);
 
     renderStepper();
     if (hasPosts) {
@@ -1933,6 +2097,32 @@ window.wpApplyFilters = () => {
     renderPostsGrid();
 };
 
+window.wpClearFilters = () => {
+    const searchEl = document.getElementById('wp-search-input');
+    const levelEl = document.getElementById('wp-filter-level');
+    const typeEl = document.getElementById('wp-filter-content-type');
+    const userTypeEl = document.getElementById('wp-filter-user-type');
+    const remarksEl = document.getElementById('wp-filter-remarks');
+    const auditorEl = document.getElementById('wp-filter-auditor');
+    const statusEl = document.getElementById('wp-filter-status');
+    const sortEl = document.getElementById('wp-sort-select');
+
+    if (searchEl) searchEl.value = '';
+    if (levelEl) levelEl.value = 'All';
+    if (typeEl) typeEl.value = 'All';
+    if (userTypeEl) userTypeEl.value = 'All';
+    if (remarksEl) remarksEl.value = 'All';
+    if (auditorEl) auditorEl.value = 'All';
+    if (statusEl) statusEl.value = 'All';
+    if (sortEl) sortEl.value = 'default';
+
+    wpR2SortCol = '';
+    wpR2SortDir = 'desc';
+    wpPage = 1;
+    renderPostsGrid();
+    if (window.showToast) window.showToast('Filters cleared!', 'success');
+};
+
 window.wpChangePage = (delta) => {
     wpPage += delta;
     renderPostsGrid();
@@ -1950,8 +2140,9 @@ window.wpToggleEligible = async (postId) => {
     const post = wpState.posts.find(p => p.id === postId);
     if (!post) return;
     post.eligible = !post.eligible;
+    // Instant auto-sync with Round 2 (Prize Distribution)
+    post.inRound2 = Boolean(post.eligible);
     if (!post.eligible) {
-        post.inRound2 = false;
         post.inRound3 = false;
         post.isWinner = false;
         post.winnerRank = null;
@@ -1966,8 +2157,8 @@ window.wpBulkSelectFiltered = async (markEligible) => {
     const filtered = getFilteredSortedPosts();
     filtered.forEach(p => {
         p.eligible = markEligible;
+        p.inRound2 = Boolean(markEligible);
         if (!markEligible) {
-            p.inRound2 = false;
             p.inRound3 = false;
             p.isWinner = false;
             p.winnerRank = null;
@@ -1977,7 +2168,7 @@ window.wpBulkSelectFiltered = async (markEligible) => {
     renderStepper();
     renderRoundActionBar();
     renderPostsGrid();
-    if (window.showToast) window.showToast(`${markEligible ? 'Selected' : 'Unselected'} ${filtered.length} filtered posts.`, 'success');
+    if (window.showToast) window.showToast(`${markEligible ? 'Added' : 'Removed'} ${filtered.length} filtered post${filtered.length === 1 ? '' : 's'} ${markEligible ? 'to' : 'from'} Prize Distribution.`, 'success');
 };
 
 window.wpMoveToRound2 = async () => {
@@ -2212,17 +2403,15 @@ function postToExportRow(p, campaignLabel, extra = {}) {
 }
 
 window.wpExportAndClear = async () => {
-    const winners = wpState.posts
-        .filter(p => p.inRound3 && p.isWinner)
-        .sort((a, b) => (a.winnerRank || 999) - (b.winnerRank || 999));
+    const { winners, totalPayout, totalEntries } = getRound3WinnersSummary();
 
     if (winners.length === 0) {
-        if (window.showToast) window.showToast('Please select at least one Top Winner before exporting.', 'error');
+        if (window.showToast) window.showToast('No winners with allocated prizes yet. Set prize amounts in Round 2 (Prize Distribution) first.', 'error');
         return;
     }
 
     const confirmed = window.confirm(
-        `Export ${winners.length} top winner${winners.length === 1 ? '' : 's'} to Excel?\n\nNote: Exporting will automatically clear the local Winner Picker data so it stays clean and does not sync to the database.`
+        `Export ${winners.length} winner${winners.length === 1 ? '' : 's'} (Total Payout: ${formatPHP(totalPayout)}) to Excel?\n\nNote: Exporting will automatically clear the local Winner Picker data so it stays clean and does not sync to the database.`
     );
     if (!confirmed) return;
 
@@ -2232,31 +2421,55 @@ window.wpExportAndClear = async () => {
     }
 
     const campaignLabel = wpState.fileName.replace(/\.[^.]+$/, '') || 'Campaign';
-
-    const r2Posts = wpState.posts
-        .filter(p => p.inRound2)
-        .sort((a, b) => b.judgeRating - a.judgeRating || (b.contentLevel ?? -1) - (a.contentLevel ?? -1));
-    const r1Posts = wpState.posts.filter(p => p.eligible);
-
     const wb = XLSX.utils.book_new();
 
-    const winnersSheet = XLSX.utils.json_to_sheet(
-        winners.map(p => postToExportRow(p, campaignLabel, { 'Winner Rank': p.winnerRank || '' }))
-    );
-    XLSX.utils.book_append_sheet(wb, winnersSheet, 'Top Winners');
+    // Sheet 1: Winners Summary (list of all winners & how much they will get)
+    const summaryRows = winners.map((w, idx) => ({
+        'Rank': idx + 1,
+        'Campaign / Event': campaignLabel,
+        'Winner (Creator)': w.creator,
+        'User Type': w.userTypeText,
+        'Eligible Entries': w.entriesCount,
+        'Top Content Level': w.topLevel >= 0 ? w.topLevel : '',
+        'Prize Amount (PHP)': w.prize,
+        'Post IDs': w.posts.map(p => p.cardId).join(', '),
+        'Post URLs': w.posts.map(p => buildPostUrl(p.cardId)).join('\n')
+    }));
+    summaryRows.push({
+        'Rank': '',
+        'Campaign / Event': campaignLabel,
+        'Winner (Creator)': `TOTAL (${winners.length} Winner${winners.length === 1 ? '' : 's'})`,
+        'User Type': '',
+        'Eligible Entries': totalEntries,
+        'Top Content Level': '',
+        'Prize Amount (PHP)': totalPayout,
+        'Post IDs': '',
+        'Post URLs': ''
+    });
+    const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+    XLSX.utils.book_append_sheet(wb, summarySheet, 'Winners Summary');
 
-    if (r2Posts.length > 0) {
-        const r2Sheet = XLSX.utils.json_to_sheet(
-            r2Posts.map(p => postToExportRow(p, campaignLabel, { 'Round 3 Finalist': p.inRound3 ? 'Yes' : 'No', 'Winner': p.isWinner ? `Yes (#${p.winnerRank})` : 'No' }))
-        );
-        XLSX.utils.book_append_sheet(wb, r2Sheet, 'Round 2 Rated');
+    // Sheet 2: Winner Entries Detail (all eligible posts belonging to winning creators)
+    const winnerDetailRows = [];
+    winners.forEach((w, idx) => {
+        w.posts.forEach(p => {
+            winnerDetailRows.push(postToExportRow(p, campaignLabel, { 'Winner Rank': idx + 1 }));
+        });
+    });
+    if (winnerDetailRows.length > 0) {
+        const detailSheet = XLSX.utils.json_to_sheet(winnerDetailRows);
+        XLSX.utils.book_append_sheet(wb, detailSheet, 'Winner Entries Detail');
     }
 
-    if (r1Posts.length > 0) {
-        const r1Sheet = XLSX.utils.json_to_sheet(
-            r1Posts.map(p => postToExportRow(p, campaignLabel, { 'Moved to R2': p.inRound2 ? 'Yes' : 'No' }))
+    // Sheet 3: All Eligible Posts
+    const eligiblePosts = wpState.posts
+        .filter(p => p.eligible)
+        .sort((a, b) => getCreatorPrize(b.creator) - getCreatorPrize(a.creator) || b.judgeRating - a.judgeRating || (b.contentLevel ?? -1) - (a.contentLevel ?? -1));
+    if (eligiblePosts.length > 0) {
+        const eligibleSheet = XLSX.utils.json_to_sheet(
+            eligiblePosts.map(p => postToExportRow(p, campaignLabel, { 'Winner': getCreatorPrize(p.creator) > 0 ? 'Yes' : 'No' }))
         );
-        XLSX.utils.book_append_sheet(wb, r1Sheet, 'Round 1 Eligible');
+        XLSX.utils.book_append_sheet(wb, eligibleSheet, 'All Eligible Posts');
     }
 
     const safeName = campaignLabel.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40) || 'Campaign';
@@ -2265,7 +2478,7 @@ window.wpExportAndClear = async () => {
 
     await clearLocalState();
     renderWorkspace();
-    if (window.showToast) window.showToast('Winners exported and local data cleared!', 'success');
+    if (window.showToast) window.showToast('Winners summary exported and local data cleared!', 'success');
 };
 
 window.wpConfirmClearLocalData = async () => {
