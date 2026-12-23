@@ -11,7 +11,7 @@
                     </span>
                 </h3>
                 <p class="mt-1 text-xs sm:text-sm text-stone-500 dark:text-slate-400">
-                    Upload campaign posts, screen eligible entries (Round 1), rate finalists (Round 2), and pick top winners (Round 3). Saved locally across refreshes &mdash; never synced to the database, and cleared automatically on export.
+                    Upload campaign posts, inspect inline images &amp; videos without opening 1-by-1, screen eligible entries (Round 1), rate finalists (Round 2), and pick top winners (Round 3). Saved locally across refreshes &mdash; cleared automatically on export.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -87,14 +87,14 @@
         </button>
     </div>
 
-    <!-- Empty Upload State (shown when no file uploaded yet) -->
+    <!-- Empty Upload State -->
     <div id="wp-empty-state" class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border-2 border-dashed border-cream-300 dark:border-slate-600 p-10 text-center">
         <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-peppermint-500 to-amber-500 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-md shadow-peppermint-500/20">
             <i class="fa-solid fa-file-excel"></i>
         </div>
         <h4 class="font-fun font-bold text-lg text-gingerbread-700 dark:text-amber-100">Upload Campaign Posts Sheet to Start</h4>
-        <p class="text-xs sm:text-sm text-stone-500 dark:text-slate-400 mt-1.5 max-w-lg mx-auto">
-            Upload your campaign posts export (<code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code>). All post details, hashtags, engagement metrics, and image/video URLs will render inline so you can review without opening posts one by one.
+        <p class="text-xs sm:text-sm text-stone-500 dark:text-slate-400 mt-1.5 max-w-xl mx-auto">
+            Upload your campaign query export (<code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code>). All post captions, hashtags, content levels, moderator remarks, <code>.webp</code> image galleries, and <code>.m3u8</code> videos will render inline automatically.
         </p>
         <div class="mt-5">
             <label class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 transition-all cursor-pointer">
@@ -105,9 +105,9 @@
         </div>
     </div>
 
-    <!-- Active Workspace (shown once posts are loaded) -->
+    <!-- Active Workspace -->
     <div id="wp-workspace" class="hidden space-y-4">
-        <!-- Uploaded File Info + Round Action Bar -->
+        <!-- Uploaded File Info + Round Action Bar + Filters -->
         <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-4 space-y-3">
             <!-- Round-specific Top Action Strip -->
             <div id="wp-round-action-bar" class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-cream-200 dark:border-slate-700">
@@ -116,37 +116,40 @@
 
             <!-- Filter & Search Controls -->
             <div class="flex flex-wrap items-center gap-2.5">
-                <div class="relative flex-1 min-w-[220px] max-w-sm">
+                <div class="relative flex-1 min-w-[210px] max-w-xs">
                     <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
                         <i class="fa-solid fa-magnifying-glass text-xs"></i>
                     </span>
                     <input type="text" id="wp-search-input" oninput="window.wpApplyFilters()" placeholder="Search creator, title, content, hashtag, ID..." class="block w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl text-stone-700 dark:text-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
                 </div>
 
-                <select id="wp-filter-creator-type" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
-                    <option value="All">All Creator Types</option>
+                <select id="wp-filter-level" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Levels</option>
                 </select>
 
                 <select id="wp-filter-content-type" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
                     <option value="All">All Media Types</option>
                 </select>
 
-                <select id="wp-filter-game" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
-                    <option value="All">All Games</option>
+                <select id="wp-filter-remarks" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Remarks</option>
+                </select>
+
+                <select id="wp-filter-auditor" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
+                    <option value="All">All Auditors</option>
                 </select>
 
                 <select id="wp-filter-status" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
-                    <option value="All">All Statuses</option>
+                    <option value="All">All Posts</option>
                 </select>
 
                 <select id="wp-sort-select" onchange="window.wpApplyFilters()" class="text-xs bg-cream-100 dark:bg-slate-900 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-gingerbread-700 dark:text-amber-200 font-semibold focus:ring-peppermint-400 cursor-pointer">
                     <option value="default">Sort: Default</option>
+                    <option value="contentLevel">Sort: Highest Content Level</option>
                     <option value="judgeRating">Sort: Highest Judge Rating</option>
-                    <option value="engagements">Sort: Most Engagements</option>
-                    <option value="likes">Sort: Most Likes</option>
-                    <option value="impressions">Sort: Most Impressions</option>
-                    <option value="sheetRating">Sort: Highest Sheet Rating</option>
+                    <option value="mediaCount">Sort: Most Media</option>
                     <option value="newest">Sort: Newest Created</option>
+                    <option value="oldest">Sort: Oldest Created</option>
                 </select>
 
                 <div class="ml-auto flex items-center gap-2 text-xs text-stone-500 dark:text-slate-400">
@@ -155,7 +158,7 @@
             </div>
         </div>
 
-        <!-- Cards Grid (Inline Full Details + Media Preview) -->
+        <!-- Cards Grid (Inline Full Details + Inline Images & HLS Video Player) -->
         <div id="wp-posts-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <!-- Dynamically rendered post cards -->
         </div>
@@ -177,13 +180,24 @@
         </div>
     </div>
 
-    <!-- Image Lightbox Modal for zoomed preview -->
-    <div id="wp-lightbox" class="fixed inset-0 bg-stone-900/80 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="window.wpCloseLightbox()">
-        <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
-            <button type="button" onclick="window.wpCloseLightbox()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-cream-50 text-gingerbread-700 hover:text-peppermint-600 shadow-lg flex items-center justify-center border border-cream-200">
-                <i class="fa-solid fa-xmark text-base"></i>
-            </button>
-            <img id="wp-lightbox-img" src="" alt="Preview" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl border-2 border-cream-200 object-contain bg-white">
+    <!-- Image Lightbox Modal with Prev/Next support -->
+    <div id="wp-lightbox" class="fixed inset-0 bg-stone-900/85 backdrop-blur-xs z-[60] hidden flex items-center justify-center p-4" onclick="window.wpCloseLightbox()">
+        <div class="relative max-w-5xl w-full max-h-[92vh] flex flex-col items-center" onclick="event.stopPropagation()">
+            <div class="w-full flex justify-end mb-2">
+                <button type="button" onclick="window.wpCloseLightbox()" class="w-9 h-9 rounded-full bg-cream-50 text-gingerbread-700 hover:text-peppermint-600 shadow-lg flex items-center justify-center border border-cream-200 transition-colors" title="Close">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-center gap-3 w-full">
+                <button type="button" id="wp-lb-prev" onclick="window.wpLightboxStep(-1)" class="hidden shrink-0 w-10 h-10 rounded-full bg-cream-50/95 text-gingerbread-700 hover:bg-white shadow-lg flex items-center justify-center border border-cream-200 transition-colors" title="Previous image">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <img id="wp-lightbox-img" src="" alt="Preview" referrerpolicy="no-referrer" class="max-w-[calc(100%-6rem)] max-h-[78vh] min-w-[160px] min-h-[120px] rounded-2xl shadow-2xl border-2 border-cream-200 object-contain bg-white">
+                <button type="button" id="wp-lb-next" onclick="window.wpLightboxStep(1)" class="hidden shrink-0 w-10 h-10 rounded-full bg-cream-50/95 text-gingerbread-700 hover:bg-white shadow-lg flex items-center justify-center border border-cream-200 transition-colors" title="Next image">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+            <div id="wp-lb-caption" class="mt-2.5 text-xs font-semibold text-cream-100 flex items-center gap-3"></div>
         </div>
     </div>
 </div>

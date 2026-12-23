@@ -1,7 +1,7 @@
-const WP_LS_KEY = 'spo_winner_picker_local_v2';
+const WP_LS_KEY = 'spo_winner_picker_local_v3';
 const WP_IDB_NAME = 'spo_winner_picker_db';
 const WP_IDB_STORE = 'session';
-const WP_IDB_KEY = 'current';
+const WP_IDB_KEY = 'current_v3';
 
 let wpState = createEmptyState();
 let wpPage = 1;
@@ -9,14 +9,17 @@ let wpPerPage = 24;
 let wpShowAll = false;
 let wpMinStarThreshold = 4;
 let wpTopN = 5;
+let wpActiveHlsInstances = [];
+let wpLightboxGallery = [];
+let wpLightboxIndex = 0;
 
 function createEmptyState() {
     return {
         selectedTaskId: '',
-        customCampaignName: '',
         fileName: '',
         uploadedAt: '',
         currentRound: 1,
+        hasEngagementMetrics: false,
         posts: []
     };
 }
@@ -73,7 +76,6 @@ async function loadLocalState() {
 }
 
 async function saveLocalState() {
-    // Save to IndexedDB (handles large Excel files cleanly across refreshes)
     try {
         const db = await openWPDB();
         await new Promise((resolve, reject) => {
@@ -87,7 +89,6 @@ async function saveLocalState() {
         console.warn('IndexedDB save fallback to localStorage', e);
     }
 
-    // Best-effort mirror to localStorage for quick synchronous reads
     try {
         localStorage.setItem(WP_LS_KEY, JSON.stringify(wpState));
     } catch (e) {
@@ -96,6 +97,7 @@ async function saveLocalState() {
 }
 
 async function clearLocalState() {
+    destroyAllHlsInstances();
     wpState = createEmptyState();
     wpPage = 1;
     wpShowAll = false;
@@ -114,6 +116,43 @@ async function clearLocalState() {
     } catch (e) {}
 }
 
+// --- HLS Video Player Lifecycle ---
+function destroyAllHlsInstances() {
+    wpActiveHlsInstances.forEach(hls => {
+        try { hls.destroy(); } catch (e) {}
+    });
+    wpActiveHlsInstances = [];
+}
+
+function initInlineHlsVideos() {
+    destroyAllHlsInstances();
+    const videos = document.querySelectorAll('#wp-posts-grid video[data-hls-src]');
+    videos.forEach(video => {
+        const src = video.getAttribute('data-hls-src');
+        if (!src) return;
+        const isHls = /\.m3u8(\?|#|$)/i.test(src);
+
+        if (isHls && typeof window.Hls !== 'undefined' && window.Hls.isSupported()) {
+            const hls = new window.Hls({ autoStartLoad: false, capLevelToPlayerSize: true });
+            hls.loadSource(src);
+            hls.attachMedia(video);
+            // Load stream chunks on first play or hover so 20+ cards stay super lightweight
+            let loaded = false;
+            const triggerLoad = () => {
+                if (!loaded) {
+                    loaded = true;
+                    hls.startLoad();
+                }
+            };
+            video.addEventListener('play', triggerLoad, { once: true });
+            video.addEventListener('mouseenter', triggerLoad, { once: true });
+            wpActiveHlsInstances.push(hls);
+        } else if (video.canPlayType('application/vnd.apple.mpegurl') || !isHls) {
+            video.src = src;
+        }
+    });
+}
+
 // --- Helpers ---
 function esc(str) {
     return String(str ?? '')
@@ -124,8 +163,16 @@ function esc(str) {
         .replace(/'/g, '&#39;');
 }
 
+function cleanVal(v) {
+    const s = String(v ?? '').trim();
+    if (!s || s === 'NULL' || s === 'null' || s === 'None' || s === '-') return '';
+    return s;
+}
+
 function toNum(v) {
-    const n = parseFloat(String(v ?? '').replace(/,/g, ''));
+    const s = cleanVal(v);
+    if (!s) return 0;
+    const n = parseFloat(s.replace(/,/g, ''));
     return Number.isFinite(n) ? n : 0;
 }
 
@@ -141,41 +188,39 @@ function findColIdx(headers, patterns) {
     for (const p of patterns) {
         const idx = headers.findIndex(h => {
             const norm = normalizeHeader(h);
-            return p instanceof RegExp ? p.test(norm) : norm.includes(p);
+            return p instanceof RegExp ? p.test(norm) : (norm === p || norm.includes(p));
         });
         if (idx !== -1) return idx;
     }
     return -1;
 }
 
-function extractHashtagsAndCleanText(rawContent) {
+function extractHashtagsAndCleanText(rawContent, rawTitle = '') {
     const text = String(rawContent || '');
     const hashtags = [];
     const seen = new Set();
 
-    // Parse {hashtag:Name_123456}
-    let cleaned = text.replace(/\{hashtag:([^}_]+)(?:_[^}]*)?\}/gi, (_, tag) => {
+    const addTag = (tag) => {
         const cleanTag = tag.trim();
         if (cleanTag && !seen.has(cleanTag.toLowerCase())) {
             seen.add(cleanTag.toLowerCase());
             hashtags.push(cleanTag);
         }
+    };
+
+    // Parse {hashtag:Name_123456}
+    let cleaned = text.replace(/\{hashtag:([^}_]+)(?:_[^}]*)?\}/gi, (_, tag) => {
+        addTag(tag);
         return '';
     });
 
-    // Strip inline #&https://...#& wrappers (URLs are extracted separately into media/links)
+    // Strip inline #&https://...#& share link wrappers (extracted into links separately)
     cleaned = cleaned.replace(/#&https?:\/\/[^\s#&]+#&/gi, '');
     cleaned = cleaned.replace(/#&https?:\/\/[^\s]+/gi, '');
 
-    // Also collect plain #Hashtags
-    const plainMatches = cleaned.match(/#[A-Za-z0-9_\u4e00-\u9fa5]+/g) || [];
-    plainMatches.forEach(m => {
-        const t = m.slice(1);
-        if (t && !seen.has(t.toLowerCase())) {
-            seen.add(t.toLowerCase());
-            hashtags.push(t);
-        }
-    });
+    // Collect plain #Hashtags from content & title
+    const plainMatches = (`${cleaned} ${rawTitle}`).match(/#[A-Za-z0-9_\u4e00-\u9fa5]+/g) || [];
+    plainMatches.forEach(m => addTag(m.slice(1)));
 
     return {
         hashtags,
@@ -190,135 +235,161 @@ function classifyUrl(url, headerHint = '') {
     const isVideoExt = /\.(mp4|webm|mov|m4v|ogg|m3u8)(\?|#|$)/i.test(lowerUrl);
     const isImageExt = /\.(jpg|jpeg|png|gif|webp|avif|bmp|svg)(\?|#|$)/i.test(lowerUrl);
 
-    if (isVideoExt || (/video|视频/.test(lowerHeader) && !isImageExt)) {
+    if (isVideoExt || (/video|视频|shortvideo/.test(lowerUrl) && !isImageExt) || (/video|视频/.test(lowerHeader) && !isImageExt)) {
         return 'video';
     }
-    if (isImageExt || (/image|img|pic|photo|cover|thumbnail|图片|封面|素材链接|海报/.test(lowerHeader) && !isVideoExt)) {
+    if (isImageExt || (/image|img|pic|photo|cover|thumbnail|图片|封面|海报/.test(lowerHeader) && !isVideoExt)) {
         return 'image';
     }
     return 'link';
 }
 
-function extractMediaFromRow(headers, row) {
+function extractMediaFromRow(headers, row, idxMediaUrl) {
     const media = [];
     const seenUrls = new Set();
 
-    row.forEach((cellVal, colIdx) => {
-        const str = String(cellVal ?? '');
+    const processCell = (cellVal, headerName, isPrimaryMediaCol) => {
+        const str = cleanVal(cellVal);
         if (!str || !str.includes('http')) return;
-        const headerName = String(headers[colIdx] || '');
 
-        // Extract all URLs from the cell (handles #&url#&, commas, quotes, brackets, spaces)
+        // Supports comma-separated URLs (like media_url with 2-3 .webp files), whitespace, #&url#&, etc.
         const matches = str.match(/https?:\/\/[^\s"'<>|,\];)#]+/gi) || [];
         matches.forEach(rawUrl => {
             const url = rawUrl.replace(/#&$/, '').replace(/[.,;]+$/, '');
             if (!url || seenUrls.has(url)) return;
             seenUrls.add(url);
             media.push({
-                type: classifyUrl(url, headerName),
+                type: classifyUrl(url, isPrimaryMediaCol ? 'media_url' : headerName),
                 url,
-                source: headerName
+                source: isPrimaryMediaCol ? 'media_url' : headerName
             });
         });
+    };
+
+    // Prioritize dedicated media_url column first so images/videos appear before embedded share links
+    if (idxMediaUrl >= 0 && idxMediaUrl < row.length) {
+        processCell(row[idxMediaUrl], headers[idxMediaUrl] || 'media_url', true);
+    }
+
+    row.forEach((cellVal, colIdx) => {
+        if (colIdx === idxMediaUrl) return;
+        processCell(cellVal, String(headers[colIdx] || ''), false);
     });
 
     return media;
 }
 
 function parseSpreadsheetRows(rows) {
-    if (!rows || rows.length < 2) return [];
+    if (!rows || rows.length < 2) return { posts: [], hasEngagementMetrics: false };
 
     const headers = rows[0].map(h => String(h ?? '').trim());
 
-    const idxDate = findColIdx(headers, ['统计日期', 'date']);
-    const idxCardId = findColIdx(headers, ['贴子id', 'card id', 'post id', 'post_id', /^id$/]);
-    const idxCreatorType = findColIdx(headers, ['创建类型', 'creator type']);
-    const idxCreator = findColIdx(headers, ['创作者', 'creator', 'author', 'username', 'user', 'player']);
-    const idxContentType = findColIdx(headers, ['素材类型', 'content type', 'media type']);
-    const idxTitle = findColIdx(headers, ['标题', 'title']);
-    const idxCreatedTime = findColIdx(headers, ['创建时间', 'created time', 'created_at', 'post time']);
-    const idxContent = findColIdx(headers, ['内容', 'content', 'caption', 'description', 'body', 'text']);
-    const idxReviewStatus = findColIdx(headers, ['审核状态', 'review status']);
-    const idxGameName = findColIdx(headers, ['游戏名称', 'game name', 'game']);
-    const idxSheetRating = findColIdx(headers, ['评分', 'rating', 'score']);
+    // Primary new query schema columns + backwards-compatible fallbacks
+    const idxId = findColIdx(headers, [/^id$/, '贴子id', 'card id', 'post id', 'post_id']);
+    const idxTitle = findColIdx(headers, [/^title$/, '标题']);
+    const idxContent = findColIdx(headers, [/^content$/, '内容', 'caption', 'description', 'body', 'text']);
+    const idxMediaCount = findColIdx(headers, [/^media_count$/, 'media count', '素材数量']);
+    const idxMediaUrl = findColIdx(headers, [/^media_url$/, 'media url', 'image url', 'video url', '图片链接', '视频链接']);
+    const idxContentLevel = findColIdx(headers, [/^content_level$/, 'content level', '评分', 'rating']);
+    const idxCreatedTime = findColIdx(headers, [/^created_time$/, '创建时间', 'created time', 'created_at', 'post time']);
+    const idxCreatedBy = findColIdx(headers, [/^created_by$/, '创作者', 'creator', 'author', 'username', 'player']);
+    const idxUserType = findColIdx(headers, [/^user_type$/, '创建类型', 'creator type']);
+    const idxAuditor = findColIdx(headers, [/^content_level_auditor$/, 'auditor', '审核人']);
+    const idxAuditTime = findColIdx(headers, [/^content_level_audit_time$/, 'audit time', '审核时间']);
+    const idxRemarks = findColIdx(headers, [/^remarks$/, 'remark', '备注']);
 
+    // Optional older schema columns (kept backwards-compatible)
+    const idxContentType = findColIdx(headers, ['素材类型', 'content type', 'media type']);
+    const idxGameName = findColIdx(headers, ['游戏名称', 'game name', 'game']);
     const idxImpressions = findColIdx(headers, ['总曝光量', 'total impressions', 'impressions']);
     const idxReach = findColIdx(headers, ['总曝光人数', 'total reach', 'reach']);
-    const idxClicks = findColIdx(headers, ['总点击量', 'total clicks', 'clicks']);
     const idxLikes = findColIdx(headers, ['总点赞量', 'total likes', 'likes']);
     const idxComments = findColIdx(headers, ['总评论量', 'total comments', 'comments']);
     const idxShares = findColIdx(headers, ['总分享量', 'total shares', 'shares']);
-    const idxVotes = findColIdx(headers, ['总投票量', 'total votes', 'votes']);
     const idxEngagements = findColIdx(headers, ['总互动量', 'total engagements', 'engagements']);
     const idxV3Engagements = findColIdx(headers, ['v3+互动量', 'v3+ engagements']);
-    const idxGameClicks = findColIdx(headers, ['游戏累计点击量', 'total game clicks', '当日游戏点击量']);
 
-    const knownStandardIndices = new Set([
-        idxDate, idxCardId, idxCreatorType, idxCreator, idxContentType, idxTitle,
-        idxCreatedTime, idxContent, idxReviewStatus, idxGameName, idxSheetRating,
-        idxImpressions, idxReach, idxClicks, idxLikes, idxComments, idxShares,
-        idxVotes, idxEngagements, idxV3Engagements, idxGameClicks
+    const hasEngagementMetrics = idxImpressions !== -1 || idxLikes !== -1 || idxEngagements !== -1;
+
+    const knownIndices = new Set([
+        idxId, idxTitle, idxContent, idxMediaCount, idxMediaUrl, idxContentLevel,
+        idxCreatedTime, idxCreatedBy, idxUserType, idxAuditor, idxAuditTime, idxRemarks,
+        idxContentType, idxGameName, idxImpressions, idxReach, idxLikes, idxComments,
+        idxShares, idxEngagements, idxV3Engagements
     ]);
 
     const posts = [];
     for (let i = 1; i < rows.length; i++) {
         const row = rows[i];
-        if (!Array.isArray(row) || row.every(v => String(v ?? '').trim() === '')) continue;
+        if (!Array.isArray(row) || row.every(v => !cleanVal(v))) continue;
 
-        const getVal = (idx) => (idx >= 0 && idx < row.length) ? String(row[idx] ?? '').trim() : '';
+        const getRaw = (idx) => (idx >= 0 && idx < row.length) ? cleanVal(row[idx]) : '';
 
-        const cardId = getVal(idxCardId) || `ROW-${i}`;
-        const rawTitle = getVal(idxTitle);
-        const title = (rawTitle && rawTitle !== '-') ? rawTitle : '';
-        const rawContent = getVal(idxContent);
-        const { hashtags, cleanText } = extractHashtagsAndCleanText(rawContent);
-        const rawGame = getVal(idxGameName);
-        const gameName = (rawGame && rawGame !== '-') ? rawGame : '';
-        const media = extractMediaFromRow(headers, row);
+        const cardId = getRaw(idxId) || `ROW-${i}`;
+        const title = getRaw(idxTitle);
+        const rawContent = (idxContent >= 0 && idxContent < row.length) ? String(row[idxContent] ?? '') : '';
+        const { hashtags, cleanText } = extractHashtagsAndCleanText(rawContent, title);
+        const media = extractMediaFromRow(headers, row, idxMediaUrl);
 
-        // Collect any extra non-metric custom columns that have non-empty meaningful text (and aren't just redundant V3+/人数 counts or URLs already extracted)
+        const imageItems = media.filter(m => m.type === 'image');
+        const videoItems = media.filter(m => m.type === 'video');
+        const parsedMediaCount = idxMediaCount >= 0
+            ? Math.round(toNum(getRaw(idxMediaCount)))
+            : (imageItems.length + videoItems.length);
+
+        let contentType = getRaw(idxContentType);
+        if (!contentType) {
+            if (videoItems.length > 0) contentType = 'Video';
+            else if (imageItems.length > 0 || parsedMediaCount > 0) contentType = 'Image';
+            else contentType = 'Text Only';
+        } else {
+            if (contentType === '图片') contentType = 'Image';
+            else if (contentType === '视频') contentType = 'Video';
+            else if (contentType === '文本') contentType = 'Text Only';
+        }
+
+        const contentLevelRaw = getRaw(idxContentLevel);
+        const contentLevel = contentLevelRaw !== '' ? Math.round(toNum(contentLevelRaw)) : null;
+
         const extraFields = {};
         headers.forEach((h, colIdx) => {
-            if (!h || knownStandardIndices.has(colIdx)) return;
+            if (!h || knownIndices.has(colIdx)) return;
             const norm = normalizeHeader(h);
             if (/v3\+|人数|用户数|点击量|曝光|点赞|评论|分享|投票|互动/.test(norm)) return;
-            const val = String(row[colIdx] ?? '').trim();
-            if (!val || val === '-' || val === '0') return;
-            if (/^https?:\/\//i.test(val)) return; // Already rendered in media/links
+            const val = cleanVal(row[colIdx]);
+            if (!val || val === '0' || /^https?:\/\//i.test(val)) return;
             extraFields[h] = val;
         });
 
         posts.push({
             id: `post_${i}_${cardId}`,
             rowNum: i,
-            date: getVal(idxDate),
             cardId,
-            creatorType: getVal(idxCreatorType) || 'Unknown',
-            creator: getVal(idxCreator) || 'Unknown',
-            contentType: getVal(idxContentType) || 'Text',
             title,
-            createdTime: getVal(idxCreatedTime),
             content: cleanText,
-            rawContent,
             hashtags,
-            reviewStatus: getVal(idxReviewStatus),
-            gameName,
-            sheetRating: toNum(getVal(idxSheetRating)),
-            metrics: {
-                impressions: toNum(getVal(idxImpressions)),
-                reach: toNum(getVal(idxReach)),
-                clicks: toNum(getVal(idxClicks)),
-                likes: toNum(getVal(idxLikes)),
-                comments: toNum(getVal(idxComments)),
-                shares: toNum(getVal(idxShares)),
-                votes: toNum(getVal(idxVotes)),
-                engagements: toNum(getVal(idxEngagements)),
-                v3Engagements: toNum(getVal(idxV3Engagements)),
-                gameClicks: toNum(getVal(idxGameClicks))
-            },
+            mediaCount: parsedMediaCount,
             media,
+            contentType,
+            contentLevel,
+            createdTime: getRaw(idxCreatedTime),
+            creator: getRaw(idxCreatedBy) || 'Unknown',
+            creatorType: getRaw(idxUserType) || 'UGC',
+            auditor: getRaw(idxAuditor),
+            auditTime: getRaw(idxAuditTime),
+            remarks: getRaw(idxRemarks),
+            gameName: getRaw(idxGameName),
+            metrics: {
+                impressions: toNum(getRaw(idxImpressions)),
+                reach: toNum(getRaw(idxReach)),
+                likes: toNum(getRaw(idxLikes)),
+                comments: toNum(getRaw(idxComments)),
+                shares: toNum(getRaw(idxShares)),
+                engagements: toNum(getRaw(idxEngagements)),
+                v3Engagements: toNum(getRaw(idxV3Engagements))
+            },
             extraFields,
-            // 3-round workflow state
+            // 3-round judging state
             eligible: false,
             inRound2: false,
             judgeRating: 0,
@@ -329,7 +400,7 @@ function parseSpreadsheetRows(rows) {
         });
     }
 
-    return posts;
+    return { posts, hasEngagementMetrics };
 }
 
 // --- Calendar Task Selector ---
@@ -423,10 +494,10 @@ window.wpHandleFileUpload = (event) => {
     reader.onload = async (e) => {
         try {
             const data = new Uint8Array(e.target.result);
-            const wb = XLSX.read(data, { type: 'array' });
+            const wb = XLSX.read(data, { type: 'array', raw: false });
             const firstSheet = wb.Sheets[wb.SheetNames[0]];
-            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
-            const parsedPosts = parseSpreadsheetRows(rows);
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '', raw: false });
+            const { posts: parsedPosts, hasEngagementMetrics } = parseSpreadsheetRows(rows);
 
             if (parsedPosts.length === 0) {
                 if (window.showToast) window.showToast('No post rows found in the uploaded file.', 'error');
@@ -436,6 +507,7 @@ window.wpHandleFileUpload = (event) => {
             wpState.fileName = file.name;
             wpState.uploadedAt = new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             wpState.currentRound = 1;
+            wpState.hasEngagementMetrics = hasEngagementMetrics;
             wpState.posts = parsedPosts;
             wpPage = 1;
             wpShowAll = false;
@@ -455,32 +527,77 @@ window.wpHandleFileUpload = (event) => {
 
 // --- Dynamic Filter Dropdowns ---
 function populateFilterDropdowns() {
-    const creatorTypes = [...new Set(wpState.posts.map(p => p.creatorType).filter(Boolean))].sort();
+    const levels = [...new Set(wpState.posts.map(p => p.contentLevel).filter(l => l !== null && l !== undefined))].sort((a, b) => b - a);
     const contentTypes = [...new Set(wpState.posts.map(p => p.contentType).filter(Boolean))].sort();
-    const games = [...new Set(wpState.posts.map(p => p.gameName).filter(Boolean))].sort();
+    const remarksList = [...new Set(wpState.posts.map(p => p.remarks).filter(Boolean))].sort();
+    const auditors = [...new Set(wpState.posts.map(p => p.auditor).filter(Boolean))].sort();
 
-    const ctSelect = document.getElementById('wp-filter-creator-type');
-    if (ctSelect) {
-        const cur = ctSelect.value;
-        ctSelect.innerHTML = '<option value="All">All Creator Types</option>' +
-            creatorTypes.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
-        ctSelect.value = creatorTypes.includes(cur) ? cur : 'All';
+    const lvlSel = document.getElementById('wp-filter-level');
+    if (lvlSel) {
+        const cur = lvlSel.value;
+        let html = '<option value="All">All Levels</option>';
+        if (levels.some(l => l >= 3)) {
+            html += '<option value="gte3">Level ≥ 3</option>';
+        }
+        if (levels.some(l => l >= 2)) {
+            html += '<option value="gte2">Level ≥ 2</option>';
+        }
+        levels.forEach(l => {
+            html += `<option value="${l}">Level ${l}</option>`;
+        });
+        lvlSel.innerHTML = html;
+        lvlSel.value = cur && [...lvlSel.options].some(o => o.value === cur) ? cur : 'All';
     }
 
-    const mtSelect = document.getElementById('wp-filter-content-type');
-    if (mtSelect) {
-        const cur = mtSelect.value;
-        mtSelect.innerHTML = '<option value="All">All Media Types</option>' +
-            contentTypes.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
-        mtSelect.value = contentTypes.includes(cur) ? cur : 'All';
+    const mtSel = document.getElementById('wp-filter-content-type');
+    if (mtSel) {
+        const cur = mtSel.value;
+        let html = '<option value="All">All Media Types</option><option value="hasMedia">Has Media (≥ 1)</option>';
+        contentTypes.forEach(t => {
+            html += `<option value="${esc(t)}">${esc(t)}</option>`;
+        });
+        mtSel.innerHTML = html;
+        mtSel.value = cur && [...mtSel.options].some(o => o.value === cur) ? cur : 'All';
     }
 
-    const gSelect = document.getElementById('wp-filter-game');
-    if (gSelect) {
-        const cur = gSelect.value;
-        gSelect.innerHTML = '<option value="All">All Games</option>' +
-            games.map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
-        gSelect.value = games.includes(cur) ? cur : 'All';
+    const remSel = document.getElementById('wp-filter-remarks');
+    if (remSel) {
+        const cur = remSel.value;
+        remSel.innerHTML = '<option value="All">All Remarks</option>' +
+            remarksList.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
+        remSel.classList.toggle('hidden', remarksList.length === 0);
+        remSel.value = remarksList.includes(cur) ? cur : 'All';
+    }
+
+    const audSel = document.getElementById('wp-filter-auditor');
+    if (audSel) {
+        const cur = audSel.value;
+        audSel.innerHTML = '<option value="All">All Auditors</option>' +
+            auditors.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+        audSel.classList.toggle('hidden', auditors.length === 0);
+        audSel.value = auditors.includes(cur) ? cur : 'All';
+    }
+
+    // Add engagement sort options if the uploaded file includes engagement metrics
+    const sortSel = document.getElementById('wp-sort-select');
+    if (sortSel) {
+        const cur = sortSel.value;
+        let opts = `
+            <option value="default">Sort: Default</option>
+            <option value="contentLevel">Sort: Highest Content Level</option>
+            <option value="judgeRating">Sort: Highest Judge Rating</option>
+            <option value="mediaCount">Sort: Most Media</option>
+            <option value="newest">Sort: Newest Created</option>
+            <option value="oldest">Sort: Oldest Created</option>
+        `;
+        if (wpState.hasEngagementMetrics) {
+            opts += `
+                <option value="engagements">Sort: Most Engagements</option>
+                <option value="likes">Sort: Most Likes</option>
+            `;
+        }
+        sortSel.innerHTML = opts;
+        sortSel.value = [...sortSel.options].some(o => o.value === cur) ? cur : 'default';
     }
 
     updateStatusFilterOptions();
@@ -495,7 +612,6 @@ function updateStatusFilterOptions() {
             <option value="All">All Posts</option>
             <option value="selected">Eligible Only</option>
             <option value="unselected">Not Selected</option>
-            <option value="hasMedia">Has Media / Links</option>
         `;
     } else if (wpState.currentRound === 2) {
         statusSel.innerHTML = `
@@ -523,21 +639,35 @@ function getFilteredSortedPosts() {
     let list = [...getPostsForCurrentRound()];
 
     const search = (document.getElementById('wp-search-input')?.value || '').trim().toLowerCase();
-    const creatorType = document.getElementById('wp-filter-creator-type')?.value || 'All';
+    const levelVal = document.getElementById('wp-filter-level')?.value || 'All';
     const contentType = document.getElementById('wp-filter-content-type')?.value || 'All';
-    const game = document.getElementById('wp-filter-game')?.value || 'All';
+    const remarks = document.getElementById('wp-filter-remarks')?.value || 'All';
+    const auditor = document.getElementById('wp-filter-auditor')?.value || 'All';
     const status = document.getElementById('wp-filter-status')?.value || 'All';
     const sortBy = document.getElementById('wp-sort-select')?.value || 'default';
 
     list = list.filter(p => {
-        if (creatorType !== 'All' && p.creatorType !== creatorType) return false;
-        if (contentType !== 'All' && p.contentType !== contentType) return false;
-        if (game !== 'All' && p.gameName !== game) return false;
+        if (levelVal === 'gte3') {
+            if ((p.contentLevel ?? -1) < 3) return false;
+        } else if (levelVal === 'gte2') {
+            if ((p.contentLevel ?? -1) < 2) return false;
+        } else if (levelVal !== 'All') {
+            if (String(p.contentLevel) !== levelVal) return false;
+        }
+
+        if (contentType === 'hasMedia') {
+            const hasMedia = p.mediaCount > 0 || (p.media && p.media.some(m => m.type === 'image' || m.type === 'video'));
+            if (!hasMedia) return false;
+        } else if (contentType !== 'All' && p.contentType !== contentType) {
+            return false;
+        }
+
+        if (remarks !== 'All' && p.remarks !== remarks) return false;
+        if (auditor !== 'All' && p.auditor !== auditor) return false;
 
         if (wpState.currentRound === 1) {
             if (status === 'selected' && !p.eligible) return false;
             if (status === 'unselected' && p.eligible) return false;
-            if (status === 'hasMedia' && (!p.media || p.media.length === 0)) return false;
         } else if (wpState.currentRound === 2) {
             if (status === 'unrated' && p.judgeRating > 0) return false;
             if (status === 'rated' && p.judgeRating === 0) return false;
@@ -548,7 +678,7 @@ function getFilteredSortedPosts() {
         }
 
         if (search) {
-            const hay = `${p.cardId} ${p.creator} ${p.title} ${p.content} ${p.hashtags.join(' ')} ${p.gameName} ${p.judgeNote}`.toLowerCase();
+            const hay = `${p.cardId} ${p.creator} ${p.title} ${p.content} ${p.hashtags.join(' ')} ${p.auditor} ${p.remarks} ${p.gameName} ${p.judgeNote}`.toLowerCase();
             if (!hay.includes(search)) return false;
         }
         return true;
@@ -561,25 +691,27 @@ function getFilteredSortedPosts() {
                 return (a.winnerRank || 999) - (b.winnerRank || 999);
             }
             if (b.judgeRating !== a.judgeRating) return b.judgeRating - a.judgeRating;
-            if (b.metrics.engagements !== a.metrics.engagements) return b.metrics.engagements - a.metrics.engagements;
-            return b.metrics.likes - a.metrics.likes;
+            if ((b.contentLevel ?? -1) !== (a.contentLevel ?? -1)) return (b.contentLevel ?? -1) - (a.contentLevel ?? -1);
+            return (b.mediaCount || 0) - (a.mediaCount || 0);
         });
+    } else if (sortBy === 'contentLevel') {
+        list.sort((a, b) => ((b.contentLevel ?? -1) - (a.contentLevel ?? -1)) || ((b.mediaCount || 0) - (a.mediaCount || 0)));
+    } else if (sortBy === 'mediaCount') {
+        list.sort((a, b) => (b.mediaCount || 0) - (a.mediaCount || 0));
+    } else if (sortBy === 'newest') {
+        list.sort((a, b) => (b.createdTime || '').localeCompare(a.createdTime || ''));
+    } else if (sortBy === 'oldest') {
+        list.sort((a, b) => (a.createdTime || '').localeCompare(b.createdTime || ''));
     } else if (sortBy === 'engagements') {
         list.sort((a, b) => b.metrics.engagements - a.metrics.engagements);
     } else if (sortBy === 'likes') {
         list.sort((a, b) => b.metrics.likes - a.metrics.likes);
-    } else if (sortBy === 'impressions') {
-        list.sort((a, b) => b.metrics.impressions - a.metrics.impressions);
-    } else if (sortBy === 'sheetRating') {
-        list.sort((a, b) => b.sheetRating - a.sheetRating);
-    } else if (sortBy === 'newest') {
-        list.sort((a, b) => (b.createdTime || '').localeCompare(a.createdTime || ''));
     }
 
     return list;
 }
 
-// --- Round Stepper & Round Action Bars ---
+// --- Round Stepper & Action Bars ---
 function renderStepper() {
     const total = wpState.posts.length;
     const eligibleCount = wpState.posts.filter(p => p.eligible).length;
@@ -688,7 +820,7 @@ function renderRoundActionBar() {
     }
 }
 
-// --- Inline Media & Post Card Renderer ---
+// --- Inline Media & Metadata Renderers ---
 function renderMediaBlock(post) {
     if (!post.media || post.media.length === 0) return '';
 
@@ -696,17 +828,20 @@ function renderMediaBlock(post) {
     const videos = post.media.filter(m => m.type === 'video');
     const links = post.media.filter(m => m.type === 'link');
 
-    let html = '<div class="space-y-2 mt-2">';
+    let html = '<div class="space-y-2 mt-2.5">';
 
     if (images.length > 0) {
-        html += `<div class="grid ${images.length === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'} gap-2">`;
-        images.forEach(img => {
+        const gridCols = images.length === 1 ? 'grid-cols-1' : (images.length === 2 ? 'grid-cols-2' : 'grid-cols-3');
+        const imgHeight = images.length === 1 ? 'h-56' : 'h-40';
+        html += `<div class="grid ${gridCols} gap-2">`;
+        images.forEach((img, idx) => {
             html += `
                 <div class="relative rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-cream-100 dark:bg-slate-900 group">
-                    <img src="${esc(img.url)}" alt="Post image" loading="lazy" onclick="window.wpOpenLightbox('${esc(img.url)}')" class="w-full h-44 object-cover cursor-zoom-in hover:scale-[1.02] transition-transform" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                    <a href="${esc(img.url)}" target="_blank" rel="noopener" class="hidden p-3 text-xs text-peppermint-600 hover:underline flex items-center gap-1.5">
-                        <i class="fa-regular fa-image"></i> Open Image URL <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+                    <img src="${esc(img.url)}" alt="Post media ${idx + 1}" loading="lazy" referrerpolicy="no-referrer" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${idx})" class="w-full ${imgHeight} object-cover cursor-zoom-in hover:scale-[1.02] transition-transform" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                    <a href="${esc(img.url)}" target="_blank" rel="noopener" class="hidden p-3 text-xs text-peppermint-600 hover:underline flex items-center justify-center gap-1.5 ${imgHeight}">
+                        <i class="fa-regular fa-image"></i> Open Image ${idx + 1} <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
                     </a>
+                    ${images.length > 1 ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-stone-900/70 text-white text-[10px] font-bold pointer-events-none">${idx + 1}/${images.length}</span>` : ''}
                 </div>
             `;
         });
@@ -715,13 +850,18 @@ function renderMediaBlock(post) {
 
     if (videos.length > 0) {
         html += '<div class="space-y-2">';
-        videos.forEach(vid => {
+        videos.forEach((vid, idx) => {
+            const isM3u8 = /\.m3u8(\?|#|$)/i.test(vid.url);
             html += `
-                <div class="rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-black">
-                    <video controls preload="metadata" class="w-full max-h-60 object-contain" src="${esc(vid.url)}"></video>
-                    <div class="px-2.5 py-1 bg-cream-100 dark:bg-slate-900 flex items-center justify-between text-[11px]">
-                        <span class="text-stone-500 dark:text-slate-400 truncate"><i class="fa-solid fa-video text-purple-500 mr-1"></i>${esc(vid.source || 'Video')}</span>
-                        <a href="${esc(vid.url)}" target="_blank" rel="noopener" class="text-peppermint-600 hover:underline font-semibold shrink-0 ml-2">Open Video <i class="fa-solid fa-up-right-from-square text-[9px]"></i></a>
+                <div class="rounded-xl overflow-hidden border border-purple-200 dark:border-purple-800/60 bg-stone-950">
+                    <video controls playsinline preload="metadata" data-hls-src="${esc(vid.url)}" class="w-full max-h-64 object-contain bg-black"></video>
+                    <div class="px-3 py-1.5 bg-purple-50 dark:bg-slate-900 flex items-center justify-between text-[11px] border-t border-purple-100 dark:border-slate-700">
+                        <span class="text-purple-700 dark:text-purple-300 font-semibold truncate">
+                            <i class="fa-solid fa-video mr-1"></i>Video ${videos.length > 1 ? `#${idx + 1}` : ''}${isM3u8 ? ' (HLS Stream)' : ''}
+                        </span>
+                        <a href="${esc(vid.url)}" target="_blank" rel="noopener" class="text-peppermint-600 dark:text-peppermint-400 hover:underline font-semibold shrink-0 ml-2">
+                            Open URL <i class="fa-solid fa-up-right-from-square text-[9px]"></i>
+                        </a>
                     </div>
                 </div>
             `;
@@ -735,7 +875,7 @@ function renderMediaBlock(post) {
             html += `
                 <a href="${esc(lnk.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 transition-colors max-w-full truncate">
                     <i class="fa-solid fa-link text-[10px] shrink-0"></i>
-                    <span class="truncate">${esc(lnk.source ? `${lnk.source} #${i + 1}` : `Post Link ${i + 1}`)}</span>
+                    <span class="truncate">Shared Post Link${links.length > 1 ? ` #${i + 1}` : ''}</span>
                     <i class="fa-solid fa-up-right-from-square text-[9px] shrink-0"></i>
                 </a>
             `;
@@ -745,6 +885,83 @@ function renderMediaBlock(post) {
 
     html += '</div>';
     return html;
+}
+
+function renderMetadataOrMetricsBlock(post) {
+    if (wpState.hasEngagementMetrics) {
+        return `
+            <div class="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[9px] uppercase font-bold text-stone-400">Impr.</div>
+                    <div class="text-xs font-bold font-fun text-gingerbread-700 dark:text-amber-100">${formatNumber(post.metrics.impressions)}</div>
+                </div>
+                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[9px] uppercase font-bold text-stone-400">Likes</div>
+                    <div class="text-xs font-bold font-fun text-peppermint-600 dark:text-peppermint-400">${formatNumber(post.metrics.likes)}</div>
+                </div>
+                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[9px] uppercase font-bold text-stone-400">Comments</div>
+                    <div class="text-xs font-bold font-fun text-sky-700 dark:text-sky-300">${formatNumber(post.metrics.comments)}</div>
+                </div>
+                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[9px] uppercase font-bold text-stone-400">Shares</div>
+                    <div class="text-xs font-bold font-fun text-evergreen-600 dark:text-evergreen-400">${formatNumber(post.metrics.shares)}</div>
+                </div>
+                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[9px] uppercase font-bold text-stone-400">Engage</div>
+                    <div class="text-xs font-bold font-fun text-amber-700 dark:text-amber-300">${formatNumber(post.metrics.engagements)}</div>
+                </div>
+                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[9px] uppercase font-bold text-stone-400">V3+ Eng.</div>
+                    <div class="text-xs font-bold font-fun text-purple-700 dark:text-purple-300">${formatNumber(post.metrics.v3Engagements)}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    // New query schema: Audit & Media Metadata Strip
+    const remarkLower = (post.remarks || '').toLowerCase();
+    const remarkTone = remarkLower.includes('reject')
+        ? 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+        : (remarkLower.includes('moderator')
+            ? 'bg-evergreen-50 dark:bg-evergreen-900/30 text-evergreen-700 dark:text-evergreen-300 border-evergreen-200 dark:border-evergreen-800'
+            : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800');
+
+    return `
+        <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
+            <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                <div class="text-[9px] uppercase font-bold text-stone-400">Media Files</div>
+                <div class="font-bold font-fun text-gingerbread-700 dark:text-amber-100">${post.mediaCount} ${post.mediaCount === 1 ? 'file' : 'files'}</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg border ${post.remarks ? remarkTone : 'bg-white dark:bg-slate-900/50 border-cream-200/80 dark:border-slate-700 text-stone-500'}">
+                <div class="text-[9px] uppercase font-bold opacity-70">Remarks</div>
+                <div class="font-bold truncate" title="${esc(post.remarks)}">${esc(post.remarks || '-')}</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                <div class="text-[9px] uppercase font-bold text-stone-400">Auditor</div>
+                <div class="font-semibold text-stone-700 dark:text-slate-200 truncate" title="${esc(post.auditor)}">${esc(post.auditor || '-')}</div>
+            </div>
+            <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                <div class="text-[9px] uppercase font-bold text-stone-400">Audit Time</div>
+                <div class="font-medium text-stone-600 dark:text-slate-300 truncate" title="${esc(post.auditTime)}">${esc(post.auditTime || '-')}</div>
+            </div>
+        </div>
+    `;
+}
+
+function renderLevelBadge(level) {
+    if (level === null || level === undefined) return '';
+    let tone = 'bg-cream-200/80 text-stone-600 border-cream-300 dark:bg-slate-700 dark:text-slate-300 dark:border-slate-600';
+    if (level >= 4) {
+        tone = 'bg-evergreen-100 text-evergreen-800 border-evergreen-300 dark:bg-evergreen-900/40 dark:text-evergreen-300 dark:border-evergreen-700';
+    } else if (level === 3) {
+        tone = 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-700';
+    } else if (level === 2) {
+        tone = 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-900/40 dark:text-sky-200 dark:border-sky-800';
+    } else if (level === 0) {
+        tone = 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-800';
+    }
+    return `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold font-fun border ${tone} shrink-0" title="Content Level">Level ${level}</span>`;
 }
 
 function renderExtraFieldsBlock(post) {
@@ -842,6 +1059,8 @@ function renderPostsGrid() {
     const paginationEl = document.getElementById('wp-pagination');
     if (!grid) return;
 
+    destroyAllHlsInstances();
+
     const filtered = getFilteredSortedPosts();
     const totalFiltered = filtered.length;
 
@@ -881,10 +1100,10 @@ function renderPostsGrid() {
             ? (wpState.currentRound === 3 ? 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-700/60' : 'border-evergreen-400 ring-1 ring-evergreen-200 dark:ring-evergreen-800/60')
             : 'border-cream-200 dark:border-slate-700';
 
-        const contentTypeBadge = post.contentType === '视频'
+        const contentTypeBadge = post.contentType === 'Video'
             ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300"><i class="fa-solid fa-video mr-1"></i>Video</span>'
-            : (post.contentType === '图片'
-                ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"><i class="fa-regular fa-image mr-1"></i>Image</span>'
+            : (post.contentType === 'Image'
+                ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"><i class="fa-regular fa-image mr-1"></i>Image${post.mediaCount > 1 ? ` (${post.mediaCount})` : ''}</span>`
                 : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cream-200 dark:bg-slate-700 text-gingerbread-700 dark:text-slate-300"><i class="fa-solid fa-align-left mr-1"></i>${esc(post.contentType)}</span>`);
 
         const rankRibbon = (wpState.currentRound === 3 && post.isWinner)
@@ -898,7 +1117,7 @@ function renderPostsGrid() {
         return `
             <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} p-4 flex flex-col justify-between transition-all">
                 <div>
-                    <!-- Card Header: Creator + Badges -->
+                    <!-- Card Header: Creator + Type + Level -->
                     <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-cream-200/80 dark:border-slate-700">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
@@ -918,46 +1137,21 @@ function renderPostsGrid() {
                                 </div>
                             </div>
                         </div>
-                        ${post.sheetRating ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-cream-200/80 dark:bg-slate-700 text-gingerbread-700 dark:text-amber-200 shrink-0" title="Sheet Rating">Sheet ★ ${post.sheetRating}</span>` : ''}
+                        ${renderLevelBadge(post.contentLevel)}
                     </div>
 
                     <!-- Inline Full Title & Content -->
                     <div class="mt-2.5 space-y-1.5">
-                        ${post.title ? `<h5 class="text-sm font-bold text-stone-800 dark:text-white leading-snug">${esc(post.title)}</h5>` : ''}
-                        ${post.content ? `<p class="text-xs text-stone-700 dark:text-slate-300 whitespace-pre-line leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-3 border border-cream-200/70 dark:border-slate-700/80 max-h-48 overflow-y-auto">${esc(post.content)}</p>` : '<p class="text-xs text-stone-400 italic">No text caption.</p>'}
+                        ${post.title ? `<h5 class="text-sm font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line">${esc(post.title)}</h5>` : ''}
+                        ${post.content ? `<p class="text-xs text-stone-700 dark:text-slate-300 whitespace-pre-line leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-3 border border-cream-200/70 dark:border-slate-700/80 max-h-48 overflow-y-auto">${esc(post.content)}</p>` : ''}
                         ${hashtagsHtml}
                     </div>
 
-                    <!-- Inline Media Previews (Images, Videos, Links) -->
+                    <!-- Inline Media Previews (.webp gallery, .m3u8 HLS video player, share links) -->
                     ${renderMediaBlock(post)}
 
-                    <!-- Inline Metrics Strip -->
-                    <div class="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                            <div class="text-[9px] uppercase font-bold text-stone-400">Impr.</div>
-                            <div class="text-xs font-bold font-fun text-gingerbread-700 dark:text-amber-100">${formatNumber(post.metrics.impressions)}</div>
-                        </div>
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                            <div class="text-[9px] uppercase font-bold text-stone-400">Likes</div>
-                            <div class="text-xs font-bold font-fun text-peppermint-600 dark:text-peppermint-400">${formatNumber(post.metrics.likes)}</div>
-                        </div>
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                            <div class="text-[9px] uppercase font-bold text-stone-400">Comments</div>
-                            <div class="text-xs font-bold font-fun text-sky-700 dark:text-sky-300">${formatNumber(post.metrics.comments)}</div>
-                        </div>
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                            <div class="text-[9px] uppercase font-bold text-stone-400">Shares</div>
-                            <div class="text-xs font-bold font-fun text-evergreen-600 dark:text-evergreen-400">${formatNumber(post.metrics.shares)}</div>
-                        </div>
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                            <div class="text-[9px] uppercase font-bold text-stone-400">Engage</div>
-                            <div class="text-xs font-bold font-fun text-amber-700 dark:text-amber-300">${formatNumber(post.metrics.engagements)}</div>
-                        </div>
-                        <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                            <div class="text-[9px] uppercase font-bold text-stone-400">V3+ Eng.</div>
-                            <div class="text-xs font-bold font-fun text-purple-700 dark:text-purple-300">${formatNumber(post.metrics.v3Engagements)}</div>
-                        </div>
-                    </div>
+                    <!-- Audit Metadata or Engagement Metrics Strip -->
+                    ${renderMetadataOrMetricsBlock(post)}
 
                     ${renderExtraFieldsBlock(post)}
                 </div>
@@ -966,6 +1160,9 @@ function renderPostsGrid() {
             </article>
         `;
     }).join('');
+
+    // Initialize HLS.js on rendered .m3u8 video players
+    initInlineHlsVideos();
 
     // Pagination bar
     if (paginationEl) {
@@ -1141,7 +1338,6 @@ window.wpSelectByMinRating = async () => {
 
 window.wpMoveToRound3 = async () => {
     let r3Posts = wpState.posts.filter(p => p.inRound3);
-    // If none explicitly toggled yet, auto-advance posts meeting the current rating threshold
     if (r3Posts.length === 0) {
         const r2Rated = wpState.posts.filter(p => p.inRound2 && (p.judgeRating || 0) >= wpMinStarThreshold);
         if (r2Rated.length > 0) {
@@ -1168,7 +1364,7 @@ window.wpSetTopN = (val) => {
 function renumberWinnerRanks() {
     const winners = wpState.posts
         .filter(p => p.inRound3 && p.isWinner)
-        .sort((a, b) => (a.winnerRank || 999) - (b.winnerRank || 999) || b.judgeRating - a.judgeRating || b.metrics.engagements - a.metrics.engagements);
+        .sort((a, b) => (a.winnerRank || 999) - (b.winnerRank || 999) || b.judgeRating - a.judgeRating || (b.contentLevel ?? -1) - (a.contentLevel ?? -1));
     winners.forEach((p, idx) => { p.winnerRank = idx + 1; });
 }
 
@@ -1205,8 +1401,9 @@ window.wpPickTopNWinners = async () => {
     }
     const ranked = [...finalists].sort((a, b) => {
         if (b.judgeRating !== a.judgeRating) return b.judgeRating - a.judgeRating;
+        if ((b.contentLevel ?? -1) !== (a.contentLevel ?? -1)) return (b.contentLevel ?? -1) - (a.contentLevel ?? -1);
         if (b.metrics.engagements !== a.metrics.engagements) return b.metrics.engagements - a.metrics.engagements;
-        return b.metrics.likes - a.metrics.likes;
+        return (b.mediaCount || 0) - (a.mediaCount || 0);
     });
 
     const n = Math.min(wpTopN, ranked.length);
@@ -1220,7 +1417,7 @@ window.wpPickTopNWinners = async () => {
     renderStepper();
     renderRoundActionBar();
     renderPostsGrid();
-    if (window.showToast) window.showToast(`Selected Top ${n} winner${n === 1 ? '' : 's'} by rating & engagement!`, 'success');
+    if (window.showToast) window.showToast(`Selected Top ${n} winner${n === 1 ? '' : 's'} by rating & content level!`, 'success');
 };
 
 window.wpRandomPickFromFinalists = async () => {
@@ -1249,30 +1446,35 @@ window.wpRandomPickFromFinalists = async () => {
 
 // --- Export & Clear Local Data ---
 function postToExportRow(p, campaignLabel, extra = {}) {
-    return {
+    const row = {
         ...extra,
         'Campaign / Event': campaignLabel,
-        'Card ID': p.cardId,
-        'Creator': p.creator,
-        'Creator Type': p.creatorType,
-        'Content Type': p.contentType,
+        'Post ID': p.cardId,
+        'Created By': p.creator,
+        'User Type': p.creatorType,
         'Title': p.title,
         'Content': p.content,
         'Hashtags': p.hashtags.map(h => `#${h}`).join(' '),
-        'Game Name': p.gameName,
-        'Created Time': p.createdTime,
-        'Sheet Rating': p.sheetRating || '',
+        'Media Count': p.mediaCount,
+        'Media Type': p.contentType,
+        'Media URLs': (p.media || []).filter(m => m.type !== 'link').map(m => m.url).join(', '),
+        'Post Links': (p.media || []).filter(m => m.type === 'link').map(m => m.url).join(', '),
+        'Content Level': p.contentLevel ?? '',
+        'Remarks': p.remarks || '',
+        'Auditor': p.auditor || '',
+        'Audit Time': p.auditTime || '',
+        'Created Time': p.createdTime || '',
         'Judge Rating (1-5)': p.judgeRating || '',
-        'Judge Note': p.judgeNote || '',
-        'Total Impressions': p.metrics.impressions,
-        'Total Reach': p.metrics.reach,
-        'Total Likes': p.metrics.likes,
-        'Total Comments': p.metrics.comments,
-        'Total Shares': p.metrics.shares,
-        'Total Engagements': p.metrics.engagements,
-        'V3+ Engagements': p.metrics.v3Engagements,
-        'Media / Post URLs': (p.media || []).map(m => m.url).join(' | ')
+        'Judge Note': p.judgeNote || ''
     };
+    if (wpState.hasEngagementMetrics) {
+        row['Total Impressions'] = p.metrics.impressions;
+        row['Total Likes'] = p.metrics.likes;
+        row['Total Comments'] = p.metrics.comments;
+        row['Total Shares'] = p.metrics.shares;
+        row['Total Engagements'] = p.metrics.engagements;
+    }
+    return row;
 }
 
 window.wpExportAndClear = async () => {
@@ -1300,7 +1502,7 @@ window.wpExportAndClear = async () => {
 
     const r2Posts = wpState.posts
         .filter(p => p.inRound2)
-        .sort((a, b) => b.judgeRating - a.judgeRating || b.metrics.engagements - a.metrics.engagements);
+        .sort((a, b) => b.judgeRating - a.judgeRating || (b.contentLevel ?? -1) - (a.contentLevel ?? -1));
     const r1Posts = wpState.posts.filter(p => p.eligible);
 
     const wb = XLSX.utils.book_new();
@@ -1328,7 +1530,6 @@ window.wpExportAndClear = async () => {
     const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     XLSX.writeFile(wb, `Winners_${safeName}_${stamp}.xlsx`);
 
-    // Clear local data right after exporting
     await clearLocalState();
     populateTaskDropdown();
     renderWorkspace();
@@ -1343,14 +1544,49 @@ window.wpConfirmClearLocalData = async () => {
     if (window.showToast) window.showToast('Local Winner Picker data cleared.', 'success');
 };
 
-// --- Lightbox ---
-window.wpOpenLightbox = (url) => {
+// --- Multi-Image Lightbox ---
+function renderLightboxFrame() {
     const lb = document.getElementById('wp-lightbox');
     const img = document.getElementById('wp-lightbox-img');
-    if (lb && img) {
-        img.src = url;
-        lb.classList.remove('hidden');
+    const prevBtn = document.getElementById('wp-lb-prev');
+    const nextBtn = document.getElementById('wp-lb-next');
+    const cap = document.getElementById('wp-lb-caption');
+    if (!lb || !img || wpLightboxGallery.length === 0) return;
+
+    // Portal to document.body so fixed overlay sits cleanly above sidebar & sticky header
+    if (lb.parentElement !== document.body) {
+        document.body.appendChild(lb);
     }
+
+    const current = wpLightboxGallery[wpLightboxIndex];
+    img.src = current.url;
+    lb.classList.remove('hidden');
+
+    const isMulti = wpLightboxGallery.length > 1;
+    if (prevBtn) prevBtn.classList.toggle('hidden', !isMulti);
+    if (nextBtn) nextBtn.classList.toggle('hidden', !isMulti);
+    if (cap) {
+        cap.innerHTML = `
+            ${isMulti ? `<span>Image ${wpLightboxIndex + 1} of ${wpLightboxGallery.length}</span>` : ''}
+            <a href="${esc(current.url)}" target="_blank" rel="noopener" class="text-amber-300 hover:underline">Open Original <i class="fa-solid fa-up-right-from-square text-[10px]"></i></a>
+        `;
+    }
+}
+
+window.wpOpenPostGallery = (postId, startIdx = 0) => {
+    const post = wpState.posts.find(p => p.id === postId);
+    if (!post) return;
+    const imgs = (post.media || []).filter(m => m.type === 'image');
+    if (imgs.length === 0) return;
+    wpLightboxGallery = imgs;
+    wpLightboxIndex = Math.max(0, Math.min(startIdx, imgs.length - 1));
+    renderLightboxFrame();
+};
+
+window.wpLightboxStep = (delta) => {
+    if (wpLightboxGallery.length <= 1) return;
+    wpLightboxIndex = (wpLightboxIndex + delta + wpLightboxGallery.length) % wpLightboxGallery.length;
+    renderLightboxFrame();
 };
 
 window.wpCloseLightbox = () => {
@@ -1358,10 +1594,24 @@ window.wpCloseLightbox = () => {
     const img = document.getElementById('wp-lightbox-img');
     if (lb) lb.classList.add('hidden');
     if (img) img.src = '';
+    wpLightboxGallery = [];
+    wpLightboxIndex = 0;
 };
 
 // --- Init ---
 export function init(container) {
+    // Remove any previously portaled lightbox before initializing fresh view DOM
+    document.querySelectorAll('body > #wp-lightbox').forEach(el => el.remove());
+
+    const onKeyDown = (e) => {
+        const lb = document.getElementById('wp-lightbox');
+        if (!lb || lb.classList.contains('hidden')) return;
+        if (e.key === 'Escape') window.wpCloseLightbox();
+        else if (e.key === 'ArrowRight') window.wpLightboxStep(1);
+        else if (e.key === 'ArrowLeft') window.wpLightboxStep(-1);
+    };
+    document.addEventListener('keydown', onKeyDown);
+
     (async () => {
         wpState = await loadLocalState();
         populateTaskDropdown();
@@ -1371,5 +1621,9 @@ export function init(container) {
         renderWorkspace();
     })();
 
-    return function cleanup() {};
+    return function cleanup() {
+        document.removeEventListener('keydown', onKeyDown);
+        destroyAllHlsInstances();
+        document.querySelectorAll('body > #wp-lightbox').forEach(el => el.remove());
+    };
 }
