@@ -228,17 +228,18 @@ function extractHashtagsAndCleanText(rawContent, rawTitle = '') {
         }
     };
 
-    // Parse {hashtag:Name_123456}
+    // Parse {hashtag:Name_123456} -> keep inline as plain #Name text
     let cleaned = text.replace(/\{hashtag:([^}_]+)(?:_[^}]*)?\}/gi, (_, tag) => {
-        addTag(tag);
-        return '';
+        const cleanTag = tag.trim();
+        addTag(cleanTag);
+        return cleanTag ? `#${cleanTag}` : '';
     });
 
     // Strip inline #&https://...#& share link wrappers (extracted into links separately)
     cleaned = cleaned.replace(/#&https?:\/\/[^\s#&]+#&/gi, '');
     cleaned = cleaned.replace(/#&https?:\/\/[^\s]+/gi, '');
 
-    // Collect plain #Hashtags from content & title
+    // Collect plain #Hashtags from content & title for search/export
     const plainMatches = (`${cleaned} ${rawTitle}`).match(/#[A-Za-z0-9_\u4e00-\u9fa5]+/g) || [];
     plainMatches.forEach(m => addTag(m.slice(1)));
 
@@ -868,12 +869,12 @@ function renderMediaPanel(post, activeIdx = 0) {
 
     if (visualMedia.length === 0) {
         return `
-            <div class="h-full min-h-[200px] rounded-xl border-2 border-dashed border-cream-300/80 dark:border-slate-700 bg-cream-50/70 dark:bg-slate-900/50 flex flex-col items-center justify-center p-6 text-center text-stone-400 dark:text-slate-500">
-                <div class="w-11 h-11 rounded-2xl bg-cream-200/70 dark:bg-slate-800 flex items-center justify-center text-gingerbread-400 dark:text-slate-500 mb-2">
-                    <i class="fa-solid fa-align-left text-lg"></i>
+            <div class="w-full h-full min-h-[180px] rounded-xl border-2 border-dashed border-cream-300/80 dark:border-slate-700 bg-cream-50/70 dark:bg-slate-900/50 flex flex-col items-center justify-center p-4 text-center text-stone-400 dark:text-slate-500">
+                <div class="w-9 h-9 rounded-xl bg-cream-200/70 dark:bg-slate-800 flex items-center justify-center text-gingerbread-400 dark:text-slate-500 mb-1.5">
+                    <i class="fa-solid fa-align-left text-sm"></i>
                 </div>
-                <p class="font-fun font-bold text-xs text-gingerbread-600/80 dark:text-slate-400">Text Only Post</p>
-                <p class="text-[11px] mt-0.5">No attached image or video</p>
+                <p class="font-fun font-bold text-xs text-gingerbread-600/80 dark:text-slate-400">Text Only</p>
+                <p class="text-[10px] mt-0.5">No attached media</p>
             </div>
         `;
     }
@@ -888,19 +889,19 @@ function renderMediaPanel(post, activeIdx = 0) {
     if (current.type === 'video') {
         const isM3u8 = /\.m3u8(\?|#|$)/i.test(current.url);
         mainStageHtml = `
-            <div class="w-full h-[340px] sm:h-[380px] rounded-xl overflow-hidden border border-purple-200 dark:border-purple-800/60 bg-stone-950 flex flex-col relative">
+            <div class="w-full h-[270px] sm:h-[290px] rounded-xl overflow-hidden border border-purple-200 dark:border-purple-800/60 bg-stone-950 flex flex-col relative">
                 <div class="flex-1 min-h-0 flex items-center justify-center bg-black relative">
                     <video controls playsinline preload="metadata" data-hls-src="${esc(current.url)}" class="w-full h-full object-contain bg-black"></video>
                     ${hasMultiple ? `
-                        <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-stone-900/75 text-white text-[10px] font-bold pointer-events-none">${safeIdx + 1} / ${visualMedia.length}</span>
+                        <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-stone-900/75 text-white text-[9px] font-bold pointer-events-none">${safeIdx + 1}/${visualMedia.length}</span>
                     ` : ''}
                 </div>
-                <div class="px-3 py-1.5 bg-purple-50 dark:bg-slate-900 flex items-center justify-between text-[11px] border-t border-purple-100 dark:border-slate-700 shrink-0">
+                <div class="px-2.5 py-1 bg-purple-50 dark:bg-slate-900 flex items-center justify-between text-[10px] border-t border-purple-100 dark:border-slate-700 shrink-0">
                     <span class="text-purple-700 dark:text-purple-300 font-semibold truncate">
-                        <i class="fa-solid fa-video mr-1"></i>Video${isM3u8 ? ' (HLS Stream)' : ''}
+                        <i class="fa-solid fa-video mr-1"></i>Video${isM3u8 ? ' (HLS)' : ''}
                     </span>
-                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="text-peppermint-600 dark:text-peppermint-400 hover:underline font-semibold shrink-0 ml-2">
-                        Open URL <i class="fa-solid fa-up-right-from-square text-[9px]"></i>
+                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="text-peppermint-600 dark:text-peppermint-400 hover:underline font-semibold shrink-0 ml-1.5">
+                        Open <i class="fa-solid fa-up-right-from-square text-[8px]"></i>
                     </a>
                 </div>
             </div>
@@ -908,27 +909,27 @@ function renderMediaPanel(post, activeIdx = 0) {
     } else {
         const imgGalleryIdx = Math.max(0, images.indexOf(current));
         mainStageHtml = `
-            <div class="w-full h-[340px] sm:h-[380px] rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center relative group">
-                <img src="${esc(current.url)}" alt="Post media ${safeIdx + 1}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-1.5 select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                <a href="${esc(current.url)}" target="_blank" rel="noopener" class="hidden p-4 text-xs text-peppermint-600 dark:text-peppermint-400 hover:underline flex flex-col items-center justify-center gap-1.5 text-center">
-                    <i class="fa-regular fa-image text-2xl opacity-70"></i>
-                    <span class="font-semibold">Open Image ${safeIdx + 1} <i class="fa-solid fa-up-right-from-square text-[10px]"></i></span>
+            <div class="w-full h-[270px] sm:h-[290px] rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center relative group">
+                <img src="${esc(current.url)}" alt="Post media ${safeIdx + 1}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-1 select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                <a href="${esc(current.url)}" target="_blank" rel="noopener" class="hidden p-3 text-[11px] text-peppermint-600 dark:text-peppermint-400 hover:underline flex flex-col items-center justify-center gap-1 text-center">
+                    <i class="fa-regular fa-image text-xl opacity-70"></i>
+                    <span class="font-semibold">Open Image ${safeIdx + 1} <i class="fa-solid fa-up-right-from-square text-[9px]"></i></span>
                 </a>
                 ${hasMultiple ? `
-                    <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-stone-900/75 text-white text-[10px] font-bold pointer-events-none shadow-xs">${safeIdx + 1} / ${visualMedia.length}</span>
-                    <button type="button" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${prevIdx})" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-cream-50/90 dark:bg-slate-800/90 text-gingerbread-700 dark:text-amber-200 hover:bg-white shadow-md border border-cream-200 dark:border-slate-600 flex items-center justify-center transition-opacity" title="Previous media">
-                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-stone-900/75 text-white text-[9px] font-bold pointer-events-none shadow-xs">${safeIdx + 1}/${visualMedia.length}</span>
+                    <button type="button" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${prevIdx})" class="absolute left-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-cream-50/90 dark:bg-slate-800/90 text-gingerbread-700 dark:text-amber-200 hover:bg-white shadow-md border border-cream-200 dark:border-slate-600 flex items-center justify-center transition-opacity" title="Previous media">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
                     </button>
-                    <button type="button" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${nextIdx})" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-cream-50/90 dark:bg-slate-800/90 text-gingerbread-700 dark:text-amber-200 hover:bg-white shadow-md border border-cream-200 dark:border-slate-600 flex items-center justify-center transition-opacity" title="Next media">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    <button type="button" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${nextIdx})" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-cream-50/90 dark:bg-slate-800/90 text-gingerbread-700 dark:text-amber-200 hover:bg-white shadow-md border border-cream-200 dark:border-slate-600 flex items-center justify-center transition-opacity" title="Next media">
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </button>
                 ` : ''}
-                <div class="absolute top-2 right-2 flex items-center gap-1">
-                    <button type="button" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${imgGalleryIdx})" class="px-2 py-1 rounded-lg bg-stone-900/70 hover:bg-stone-900/90 text-white text-[10px] font-semibold flex items-center gap-1 transition-colors" title="View fullscreen">
-                        <i class="fa-solid fa-expand text-[10px]"></i>
+                <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+                    <button type="button" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${imgGalleryIdx})" class="w-6 h-6 rounded-md bg-stone-900/70 hover:bg-stone-900/90 text-white text-[9px] flex items-center justify-center transition-colors" title="View fullscreen">
+                        <i class="fa-solid fa-expand"></i>
                     </button>
-                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-stone-900/70 hover:bg-stone-900/90 text-white text-[10px] font-semibold flex items-center gap-1 transition-colors" title="Open original in new tab">
-                        <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="w-6 h-6 rounded-md bg-stone-900/70 hover:bg-stone-900/90 text-white text-[9px] flex items-center justify-center transition-colors" title="Open original in new tab">
+                        <i class="fa-solid fa-up-right-from-square"></i>
                     </a>
                 </div>
             </div>
@@ -948,31 +949,31 @@ function renderMediaPanel(post, activeIdx = 0) {
 
         if (item.type === 'video') {
             return `
-                <button type="button" data-wp-thumb-idx="${idx}" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${idx})" class="relative shrink-0 w-20 sm:w-full h-20 sm:flex-1 sm:min-h-[82px] sm:max-h-[120px] rounded-xl overflow-hidden border-2 bg-stone-900 text-white flex flex-col items-center justify-center gap-1 transition-all ${activeRing}" title="Show video #${idx + 1}">
-                    <i class="fa-solid fa-circle-play text-xl text-purple-300"></i>
-                    <span class="text-[10px] font-bold">Video ${idx + 1}</span>
+                <button type="button" data-wp-thumb-idx="${idx}" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${idx})" class="relative shrink-0 w-full flex-1 min-h-[60px] max-h-[92px] rounded-lg overflow-hidden border-2 bg-stone-900 text-white flex flex-col items-center justify-center gap-0.5 transition-all ${activeRing}" title="Show video #${idx + 1}">
+                    <i class="fa-solid fa-circle-play text-sm text-purple-300"></i>
+                    <span class="text-[9px] font-bold">V${idx + 1}</span>
                 </button>
             `;
         }
 
         return `
-            <button type="button" data-wp-thumb-idx="${idx}" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${idx})" class="relative shrink-0 w-20 sm:w-full h-20 sm:flex-1 sm:min-h-[82px] sm:max-h-[120px] rounded-xl overflow-hidden border-2 bg-white dark:bg-slate-950 flex items-center justify-center transition-all ${activeRing}" title="Show image #${idx + 1}">
+            <button type="button" data-wp-thumb-idx="${idx}" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${idx})" class="relative shrink-0 w-full flex-1 min-h-[60px] max-h-[92px] rounded-lg overflow-hidden border-2 bg-white dark:bg-slate-950 flex items-center justify-center transition-all ${activeRing}" title="Show image #${idx + 1}">
                 <img src="${esc(item.url)}" alt="Thumb ${idx + 1}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                <span class="hidden text-[10px] font-bold text-gingerbread-600 dark:text-slate-300 flex flex-col items-center gap-0.5 px-1">
-                    <i class="fa-regular fa-image text-sm"></i>
-                    <span>Img ${idx + 1}</span>
+                <span class="hidden text-[9px] font-bold text-gingerbread-600 dark:text-slate-300 flex flex-col items-center gap-0.5 px-0.5">
+                    <i class="fa-regular fa-image text-xs"></i>
+                    <span>${idx + 1}</span>
                 </span>
-                <span class="absolute bottom-1 right-1 px-1.5 py-0.2 rounded bg-stone-900/75 text-white text-[9px] font-bold pointer-events-none">${idx + 1}</span>
+                <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-stone-900/75 text-white text-[8px] font-bold pointer-events-none">${idx + 1}</span>
             </button>
         `;
     }).join('');
 
     return `
-        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch w-full">
+        <div class="flex flex-row gap-1.5 items-stretch w-full">
             <div class="flex-1 min-w-0">
                 ${mainStageHtml}
             </div>
-            <div class="sm:w-24 shrink-0 flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:h-[380px] py-0.5 sm:py-0" data-wp-side-strip="true">
+            <div class="w-14 shrink-0 flex flex-col gap-1.5 overflow-y-auto h-[270px] sm:h-[290px]" data-wp-side-strip="true">
                 ${sideThumbsHtml}
             </div>
         </div>
@@ -997,36 +998,36 @@ window.wpSelectCardMedia = (postId, idx) => {
 function renderMetadataOrMetricsBlock(post) {
     if (wpState.hasEngagementMetrics) {
         return `
-            <div class="mt-3 grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
-                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                    <div class="text-[9px] uppercase font-bold text-stone-400">Impr.</div>
-                    <div class="text-xs font-bold font-fun text-gingerbread-700 dark:text-amber-100">${formatNumber(post.metrics.impressions)}</div>
+            <div class="mt-2.5 grid grid-cols-3 gap-1 text-center">
+                <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[8px] uppercase font-bold text-stone-400">Impr.</div>
+                    <div class="text-[11px] font-bold font-fun text-gingerbread-700 dark:text-amber-100">${formatNumber(post.metrics.impressions)}</div>
                 </div>
-                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                    <div class="text-[9px] uppercase font-bold text-stone-400">Likes</div>
-                    <div class="text-xs font-bold font-fun text-peppermint-600 dark:text-peppermint-400">${formatNumber(post.metrics.likes)}</div>
+                <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[8px] uppercase font-bold text-stone-400">Likes</div>
+                    <div class="text-[11px] font-bold font-fun text-peppermint-600 dark:text-peppermint-400">${formatNumber(post.metrics.likes)}</div>
                 </div>
-                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                    <div class="text-[9px] uppercase font-bold text-stone-400">Comments</div>
-                    <div class="text-xs font-bold font-fun text-sky-700 dark:text-sky-300">${formatNumber(post.metrics.comments)}</div>
+                <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[8px] uppercase font-bold text-stone-400">Comments</div>
+                    <div class="text-[11px] font-bold font-fun text-sky-700 dark:text-sky-300">${formatNumber(post.metrics.comments)}</div>
                 </div>
-                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                    <div class="text-[9px] uppercase font-bold text-stone-400">Shares</div>
-                    <div class="text-xs font-bold font-fun text-evergreen-600 dark:text-evergreen-400">${formatNumber(post.metrics.shares)}</div>
+                <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[8px] uppercase font-bold text-stone-400">Shares</div>
+                    <div class="text-[11px] font-bold font-fun text-evergreen-600 dark:text-evergreen-400">${formatNumber(post.metrics.shares)}</div>
                 </div>
-                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                    <div class="text-[9px] uppercase font-bold text-stone-400">Engage</div>
-                    <div class="text-xs font-bold font-fun text-amber-700 dark:text-amber-300">${formatNumber(post.metrics.engagements)}</div>
+                <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[8px] uppercase font-bold text-stone-400">Engage</div>
+                    <div class="text-[11px] font-bold font-fun text-amber-700 dark:text-amber-300">${formatNumber(post.metrics.engagements)}</div>
                 </div>
-                <div class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                    <div class="text-[9px] uppercase font-bold text-stone-400">V3+ Eng.</div>
-                    <div class="text-xs font-bold font-fun text-purple-700 dark:text-purple-300">${formatNumber(post.metrics.v3Engagements)}</div>
+                <div class="px-1.5 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                    <div class="text-[8px] uppercase font-bold text-stone-400">V3+ Eng.</div>
+                    <div class="text-[11px] font-bold font-fun text-purple-700 dark:text-purple-300">${formatNumber(post.metrics.v3Engagements)}</div>
                 </div>
             </div>
         `;
     }
 
-    // New query schema: Audit & Media Metadata Strip
+    // New query schema: Audit & Media Metadata Strip (compact 2x2 for 50% details pane)
     const remarkLower = (post.remarks || '').toLowerCase();
     const remarkTone = remarkLower.includes('reject')
         ? 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
@@ -1035,21 +1036,21 @@ function renderMetadataOrMetricsBlock(post) {
             : 'bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800');
 
     return `
-        <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
-            <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                <div class="text-[9px] uppercase font-bold text-stone-400">Media Files</div>
+        <div class="mt-2.5 grid grid-cols-2 gap-1.5 text-[10px]">
+            <div class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                <div class="text-[8px] uppercase font-bold text-stone-400">Media Files</div>
                 <div class="font-bold font-fun text-gingerbread-700 dark:text-amber-100">${post.mediaCount} ${post.mediaCount === 1 ? 'file' : 'files'}</div>
             </div>
-            <div class="px-2.5 py-1.5 rounded-lg border ${post.remarks ? remarkTone : 'bg-white dark:bg-slate-900/50 border-cream-200/80 dark:border-slate-700 text-stone-500'}">
-                <div class="text-[9px] uppercase font-bold opacity-70">Remarks</div>
+            <div class="px-2 py-1 rounded-lg border ${post.remarks ? remarkTone : 'bg-white dark:bg-slate-900/50 border-cream-200/80 dark:border-slate-700 text-stone-500'}">
+                <div class="text-[8px] uppercase font-bold opacity-70">Remarks</div>
                 <div class="font-bold truncate" title="${esc(post.remarks)}">${esc(post.remarks || '-')}</div>
             </div>
-            <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                <div class="text-[9px] uppercase font-bold text-stone-400">Auditor</div>
+            <div class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                <div class="text-[8px] uppercase font-bold text-stone-400">Auditor</div>
                 <div class="font-semibold text-stone-700 dark:text-slate-200 truncate" title="${esc(post.auditor)}">${esc(post.auditor || '-')}</div>
             </div>
-            <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
-                <div class="text-[9px] uppercase font-bold text-stone-400">Audit Time</div>
+            <div class="px-2 py-1 rounded-lg bg-white dark:bg-slate-900/50 border border-cream-200/80 dark:border-slate-700">
+                <div class="text-[8px] uppercase font-bold text-stone-400">Audit Time</div>
                 <div class="font-medium text-stone-600 dark:text-slate-300 truncate" title="${esc(post.auditTime)}">${esc(post.auditTime || '-')}</div>
             </div>
         </div>
@@ -1087,11 +1088,11 @@ function renderRoundFooterControls(post) {
             ? 'bg-evergreen-600 hover:bg-evergreen-700 text-white border-evergreen-600 shadow-sm'
             : 'bg-white dark:bg-slate-700 hover:bg-evergreen-50 dark:hover:bg-evergreen-900/30 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
         return `
-            <div class="mt-3 pt-3 border-t border-cream-200 dark:border-slate-700 flex items-center justify-between gap-2">
-                <span class="text-[11px] text-stone-400 dark:text-slate-400">
-                    ${post.inRound2 ? '<span class="text-evergreen-600 dark:text-evergreen-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>In Round 2</span>' : 'Round 1 Screening'}
+            <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-1.5">
+                <span class="text-[10px] text-stone-400 dark:text-slate-400">
+                    ${post.inRound2 ? '<span class="text-evergreen-600 dark:text-evergreen-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>In Round 2</span>' : 'Round 1'}
                 </span>
-                <button type="button" onclick="window.wpToggleEligible('${esc(post.id)}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-fun font-bold transition-all ${btnClass}">
+                <button type="button" onclick="window.wpToggleEligible('${esc(post.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-fun font-bold transition-all ${btnClass}">
                     <i class="fa-solid ${post.eligible ? 'fa-check-circle' : 'fa-circle-plus'}"></i>
                     <span>${post.eligible ? 'Eligible Selected' : 'Mark Eligible'}</span>
                 </button>
@@ -1104,8 +1105,8 @@ function renderRoundFooterControls(post) {
         for (let s = 1; s <= 5; s++) {
             const active = s <= (post.judgeRating || 0);
             starsHtml += `
-                <button type="button" onclick="window.wpRatePost('${esc(post.id)}', ${s})" class="w-7 h-7 rounded-lg flex items-center justify-center transition-all ${active ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-500 scale-105' : 'bg-cream-100 dark:bg-slate-700 text-stone-300 dark:text-slate-500 hover:text-amber-400'}" title="Rate ${s} star${s > 1 ? 's' : ''}">
-                    <i class="fa-solid fa-star text-sm"></i>
+                <button type="button" onclick="window.wpRatePost('${esc(post.id)}', ${s})" class="w-6 h-6 rounded-md flex items-center justify-center transition-all ${active ? 'bg-amber-100 dark:bg-amber-900/50 text-amber-500 scale-105' : 'bg-cream-100 dark:bg-slate-700 text-stone-300 dark:text-slate-500 hover:text-amber-400'}" title="Rate ${s} star${s > 1 ? 's' : ''}">
+                    <i class="fa-solid fa-star text-xs"></i>
                 </button>
             `;
         }
@@ -1114,19 +1115,18 @@ function renderRoundFooterControls(post) {
             : 'bg-white dark:bg-slate-700 hover:bg-amber-50 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
 
         return `
-            <div class="mt-3 pt-3 border-t border-cream-200 dark:border-slate-700 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-1">
-                        <span class="text-[11px] font-bold font-fun text-gingerbread-600 dark:text-amber-300 mr-1">Rate:</span>
+            <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex items-center gap-0.5">
                         ${starsHtml}
-                        <span class="ml-1.5 text-xs font-bold font-fun text-amber-700 dark:text-amber-300">${post.judgeRating ? `${post.judgeRating}/5` : 'Unrated'}</span>
+                        <span class="ml-1 text-[11px] font-bold font-fun text-amber-700 dark:text-amber-300">${post.judgeRating ? `${post.judgeRating}/5` : 'Unrated'}</span>
                     </div>
-                    <button type="button" onclick="window.wpToggleRound3('${esc(post.id)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-fun font-bold transition-all ${r3BtnClass}">
+                    <button type="button" onclick="window.wpToggleRound3('${esc(post.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-fun font-bold transition-all ${r3BtnClass}">
                         <i class="fa-solid ${post.inRound3 ? 'fa-check' : 'fa-arrow-right'}"></i>
-                        <span>${post.inRound3 ? 'Advancing to R3' : 'Advance to R3'}</span>
+                        <span>${post.inRound3 ? 'In R3' : 'To R3'}</span>
                     </button>
                 </div>
-                <input type="text" value="${esc(post.judgeNote || '')}" onchange="window.wpSetNote('${esc(post.id)}', this.value)" placeholder="Optional judge note..." class="block w-full px-3 py-1.5 text-xs bg-cream-100/70 dark:bg-slate-900/60 border border-cream-200 dark:border-slate-700 rounded-lg text-stone-700 dark:text-slate-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
+                <input type="text" value="${esc(post.judgeNote || '')}" onchange="window.wpSetNote('${esc(post.id)}', this.value)" placeholder="Optional judge note..." class="block w-full px-2.5 py-1 text-[11px] bg-cream-100/70 dark:bg-slate-900/60 border border-cream-200 dark:border-slate-700 rounded-lg text-stone-700 dark:text-slate-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
             </div>
         `;
     }
@@ -1137,21 +1137,21 @@ function renderRoundFooterControls(post) {
         : 'bg-white dark:bg-slate-700 hover:bg-amber-50 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
 
     return `
-        <div class="mt-3 pt-3 border-t border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 text-xs">
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800">
-                    <i class="fa-solid fa-star text-amber-500 mr-1"></i>${post.judgeRating || 0} / 5
+        <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 text-[11px] min-w-0">
+                <span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 shrink-0">
+                    <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>${post.judgeRating || 0}/5
                 </span>
-                ${post.judgeNote ? `<span class="text-stone-500 dark:text-slate-400 italic truncate max-w-[200px]" title="${esc(post.judgeNote)}">"${esc(post.judgeNote)}"</span>` : ''}
+                ${post.judgeNote ? `<span class="text-stone-500 dark:text-slate-400 italic truncate" title="${esc(post.judgeNote)}">"${esc(post.judgeNote)}"</span>` : ''}
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
                 ${post.isWinner ? `
-                    <label class="inline-flex items-center gap-1 text-xs font-bold text-gingerbread-700 dark:text-amber-200">
-                        <span>Rank #</span>
-                        <input type="number" min="1" max="999" value="${post.winnerRank || 1}" onchange="window.wpSetWinnerRank('${esc(post.id)}', this.value)" class="w-12 py-1 px-1.5 text-xs font-bold font-fun text-center bg-white dark:bg-slate-800 border border-amber-300 rounded-lg">
+                    <label class="inline-flex items-center gap-1 text-[11px] font-bold text-gingerbread-700 dark:text-amber-200">
+                        <span>#</span>
+                        <input type="number" min="1" max="999" value="${post.winnerRank || 1}" onchange="window.wpSetWinnerRank('${esc(post.id)}', this.value)" class="w-11 py-0.5 px-1 text-[11px] font-bold font-fun text-center bg-white dark:bg-slate-800 border border-amber-300 rounded-md">
                     </label>
                 ` : ''}
-                <button type="button" onclick="window.wpToggleWinner('${esc(post.id)}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border text-xs font-fun font-bold transition-all ${winBtnClass}">
+                <button type="button" onclick="window.wpToggleWinner('${esc(post.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-fun font-bold transition-all ${winBtnClass}">
                     <i class="fa-solid fa-crown"></i>
                     <span>${post.isWinner ? 'Top Winner' : 'Select Winner'}</span>
                 </button>
@@ -1208,42 +1208,43 @@ function renderPostsGrid() {
             : 'border-cream-200 dark:border-slate-700';
 
         const contentTypeBadge = post.contentType === 'Video'
-            ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300"><i class="fa-solid fa-video mr-1"></i>Video</span>'
+            ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300"><i class="fa-solid fa-video mr-0.5"></i>Video</span>'
             : (post.contentType === 'Image'
-                ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"><i class="fa-regular fa-image mr-1"></i>Image${post.mediaCount > 1 ? ` (${post.mediaCount})` : ''}</span>`
-                : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cream-200 dark:bg-slate-700 text-gingerbread-700 dark:text-slate-300"><i class="fa-solid fa-align-left mr-1"></i>${esc(post.contentType)}</span>`);
+                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"><i class="fa-regular fa-image mr-0.5"></i>Image${post.mediaCount > 1 ? ` (${post.mediaCount})` : ''}</span>`
+                : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cream-200 dark:bg-slate-700 text-gingerbread-700 dark:text-slate-300"><i class="fa-solid fa-align-left mr-0.5"></i>${esc(post.contentType)}</span>`);
 
         const rankRibbon = (wpState.currentRound === 3 && post.isWinner)
-            ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs"><i class="fa-solid fa-trophy mr-1"></i>Winner #${post.winnerRank || 1}</span>`
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs"><i class="fa-solid fa-trophy mr-0.5"></i>#${post.winnerRank || 1}</span>`
             : '';
 
-        const hashtagsHtml = post.hashtags.length > 0
-            ? `<div class="flex flex-wrap gap-1 mt-1.5">${post.hashtags.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-peppermint-50 dark:bg-peppermint-900/30 text-peppermint-700 dark:text-peppermint-300 border border-peppermint-200/70 dark:border-peppermint-800/50">#${esc(h)}</span>`).join('')}</div>`
-            : '';
+        // Show hashtags as plain text inline (no badge/pill containers); include any missing tags for sessions loaded before inline-hashtag update
+        const combinedLower = `${post.title || ''} ${post.content || ''}`.toLowerCase();
+        const missingPlainTags = (post.hashtags || []).filter(h => !combinedLower.includes(`#${h.toLowerCase()}`)).map(h => `#${h}`);
+        const displayContent = [post.content || '', missingPlainTags.join(' ')].filter(Boolean).join(post.content ? '\n' : '');
 
         const activeMediaIdx = wpCardMediaIndex.get(post.id) || 0;
 
         return `
             <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} overflow-hidden transition-all">
-                <div class="grid grid-cols-1 lg:grid-cols-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 h-full">
                     <!-- LEFT 50%: Post Details Only -->
-                    <div class="p-4 sm:p-5 flex flex-col justify-between min-w-0 border-b lg:border-b-0 lg:border-r border-cream-200 dark:border-slate-700">
+                    <div class="p-3 flex flex-col justify-between min-w-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-slate-700">
                         <div>
                             <!-- Card Header: Creator + Type + Level -->
-                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-cream-200/80 dark:border-slate-700">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                            <div class="flex items-start justify-between gap-1.5 pb-2 border-b border-cream-200/80 dark:border-slate-700">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-[11px] flex items-center justify-center shrink-0 shadow-xs">
                                         ${esc(post.creator.charAt(0).toUpperCase())}
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">${esc(post.creator)}</span>
-                                            <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
+                                        <div class="flex items-center gap-1 flex-wrap">
+                                            <span class="font-fun font-bold text-xs text-gingerbread-700 dark:text-amber-100 truncate max-w-[130px]" title="${esc(post.creator)}">${esc(post.creator)}</span>
+                                            <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
                                             ${contentTypeBadge}
                                             ${rankRibbon}
                                         </div>
-                                        <div class="text-[10px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
-                                            <span>ID: <span class="font-mono">${esc(post.cardId)}</span></span>
+                                        <div class="text-[9px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                                            <span class="font-mono truncate max-w-[140px]" title="${esc(post.cardId)}">${esc(post.cardId)}</span>
                                             ${post.createdTime ? `<span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime)}</span>` : ''}
                                             ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
                                         </div>
@@ -1252,11 +1253,10 @@ function renderPostsGrid() {
                                 ${renderLevelBadge(post.contentLevel)}
                             </div>
 
-                            <!-- Inline Full Title, Caption & Hashtags -->
-                            <div class="mt-3 space-y-2">
-                                ${post.title ? `<h5 class="text-sm font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line">${esc(post.title)}</h5>` : ''}
-                                ${post.content ? `<p class="text-xs text-stone-700 dark:text-slate-300 whitespace-pre-line leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-3 border border-cream-200/70 dark:border-slate-700/80 max-h-56 overflow-y-auto">${esc(post.content)}</p>` : ''}
-                                ${hashtagsHtml}
+                            <!-- Inline Full Title & Content (hashtags shown as plain text, no containers) -->
+                            <div class="mt-2 space-y-1.5">
+                                ${post.title ? `<h5 class="text-xs font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line break-words">${esc(post.title)}</h5>` : ''}
+                                ${displayContent ? `<p class="text-[11px] text-stone-700 dark:text-slate-300 whitespace-pre-line break-words leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-2.5 border border-cream-200/70 dark:border-slate-700/80 max-h-40 overflow-y-auto">${esc(displayContent)}</p>` : ''}
                             </div>
 
                             <!-- Embedded Shared Post Links -->
@@ -1272,7 +1272,7 @@ function renderPostsGrid() {
                     </div>
 
                     <!-- RIGHT 50%: Media Viewer Container (1 Main + Facebook-style Side Strip) -->
-                    <div id="wp-media-pane-${domSafeId(post.id)}" class="p-3 sm:p-4 bg-cream-100/60 dark:bg-slate-900/40 flex items-center justify-center min-w-0">
+                    <div id="wp-media-pane-${domSafeId(post.id)}" class="p-2.5 bg-cream-100/60 dark:bg-slate-900/40 flex items-center justify-center min-w-0">
                         ${renderMediaPanel(post, activeMediaIdx)}
                     </div>
                 </div>
