@@ -1655,7 +1655,11 @@ window.moveEventTooltip = (e) => {
             }
 
             try {
-                const res = await fetch(`views/${viewName}.html`);
+                if (!window.__APP_VIEW_CACHE_BUST) {
+                    window.__APP_VIEW_CACHE_BUST = Date.now();
+                }
+                const cacheBust = window.__APP_VIEW_CACHE_BUST;
+                const res = await fetch(`views/${viewName}.html?v=${cacheBust}`, { cache: 'no-cache' });
                 if (!res.ok) throw new Error("Could not load view");
                 const html = await res.text();
 
@@ -1663,7 +1667,7 @@ window.moveEventTooltip = (e) => {
                 container.innerHTML = html;
 
                 try {
-                    const module = await import(`./views/${viewName}.js`);
+                    const module = await import(`./views/${viewName}.js?v=${cacheBust}`);
                     if (module.init) {
                         window.activeViewControllerCleanup = module.init(container);
                     }
