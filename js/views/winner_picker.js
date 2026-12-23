@@ -11,12 +11,12 @@ let wpMinStarThreshold = 4;
 let wpTopN = 5;
 const wpActiveHlsMap = new Map();
 const wpCardMediaIndex = new Map();
+const wpExpandedCreators = new Set();
 let wpLightboxGallery = [];
 let wpLightboxIndex = 0;
 
 function createEmptyState() {
     return {
-        selectedTaskId: '',
         fileName: '',
         uploadedAt: '',
         currentRound: 1,
@@ -100,6 +100,7 @@ async function saveLocalState() {
 async function clearLocalState() {
     destroyAllHlsInstances();
     wpCardMediaIndex.clear();
+    wpExpandedCreators.clear();
     wpState = createEmptyState();
     wpPage = 1;
     wpShowAll = false;
@@ -424,83 +425,6 @@ function parseSpreadsheetRows(rows) {
     return { posts, hasEngagementMetrics };
 }
 
-// --- Calendar Task Selector ---
-function populateTaskDropdown() {
-    const select = document.getElementById('wp-task-select');
-    if (!select) return;
-
-    const events = Array.isArray(window.events) ? [...window.events] : [];
-    events.sort((a, b) => (b.startDate || '').localeCompare(a.startDate || ''));
-
-    let html = '<option value="">-- Select a Calendar Event / Task --</option>';
-    events.forEach(evt => {
-        const typeTag = evt.itemType === 'game'
-            ? 'Game'
-            : (evt.itemType === 'event' ? 'Offline Event' : (evt.itemType === 'livestream' ? 'Live Stream' : (evt.campaignType || 'Campaign')));
-        const dateRange = evt.startDate
-            ? (evt.endDate && evt.endDate !== evt.startDate ? `${evt.startDate} to ${evt.endDate}` : evt.startDate)
-            : '';
-        html += `<option value="${esc(evt.id)}">[${esc(typeTag)}] ${esc(evt.title)}${dateRange ? ` (${esc(dateRange)})` : ''}</option>`;
-    });
-
-    select.innerHTML = html;
-    select.value = wpState.selectedTaskId || '';
-    renderSelectedTaskCard();
-}
-
-window.wpRefreshTaskDropdown = populateTaskDropdown;
-
-function getSelectedTaskObj() {
-    if (!wpState.selectedTaskId || !Array.isArray(window.events)) return null;
-    return window.events.find(e => String(e.id) === String(wpState.selectedTaskId)) || null;
-}
-
-function renderSelectedTaskCard() {
-    const container = document.getElementById('wp-selected-task-card');
-    if (!container) return;
-
-    const evt = getSelectedTaskObj();
-    if (!evt) {
-        container.innerHTML = `
-            <div class="px-4 py-3 rounded-xl bg-cream-100/70 dark:bg-slate-900/50 border border-dashed border-cream-300 dark:border-slate-700 text-xs text-stone-500 dark:text-slate-400 flex items-center gap-2">
-                <i class="fa-solid fa-calendar-days text-gingerbread-400"></i>
-                <span>Pick a task from the Calendar to display its campaign details and tag your winner export.</span>
-            </div>
-        `;
-        return;
-    }
-
-    const cType = evt.itemType === 'game' ? 'Game' : (evt.itemType === 'event' ? 'Offline Event' : (evt.itemType === 'livestream' ? 'Live Stream' : (evt.campaignType || 'Campaign')));
-    const assigns = (evt.assignees && evt.assignees.length > 0) ? evt.assignees.join(', ') : 'Unassigned';
-    const dates = evt.startDate === evt.endDate ? (evt.startDate || '-') : `${evt.startDate || '-'} → ${evt.endDate || '-'}`;
-    const docLinkHtml = evt.documentLink
-        ? `<a href="${esc(evt.documentLink)}" target="_blank" class="inline-flex items-center gap-1 text-[11px] font-semibold text-peppermint-600 dark:text-peppermint-400 hover:underline"><i class="fa-solid fa-up-right-from-square"></i> Campaign Doc</a>`
-        : '';
-
-    container.innerHTML = `
-        <div class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-amber-200 dark:border-amber-800/60 shadow-xs flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-800">${esc(cType)}</span>
-                    <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">${esc(evt.title)}</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-3 mt-1 text-[11px] text-stone-500 dark:text-slate-400">
-                    <span><i class="fa-regular fa-calendar text-peppermint-500 mr-1"></i>${esc(dates)}</span>
-                    <span><i class="fa-solid fa-user text-amber-500 mr-1"></i>${esc(assigns)}</span>
-                    ${evt.status ? `<span><i class="fa-solid fa-circle-info text-evergreen-500 mr-1"></i>${esc(evt.status)}</span>` : ''}
-                </div>
-            </div>
-            ${docLinkHtml}
-        </div>
-    `;
-}
-
-window.wpSelectTask = async (taskId) => {
-    wpState.selectedTaskId = taskId || '';
-    renderSelectedTaskCard();
-    await saveLocalState();
-};
-
 // --- File Upload ---
 window.wpHandleFileUpload = (event) => {
     const file = event.target?.files?.[0];
@@ -526,6 +450,7 @@ window.wpHandleFileUpload = (event) => {
             }
 
             wpCardMediaIndex.clear();
+            wpExpandedCreators.clear();
             wpState.fileName = file.name;
             wpState.uploadedAt = new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             wpState.currentRound = 1;
@@ -551,6 +476,7 @@ window.wpHandleFileUpload = (event) => {
 function populateFilterDropdowns() {
     const levels = [...new Set(wpState.posts.map(p => p.contentLevel).filter(l => l !== null && l !== undefined))].sort((a, b) => b - a);
     const contentTypes = [...new Set(wpState.posts.map(p => p.contentType).filter(Boolean))].sort();
+    const userTypes = [...new Set(wpState.posts.map(p => p.creatorType).filter(Boolean))].sort();
     const remarksList = [...new Set(wpState.posts.map(p => p.remarks).filter(Boolean))].sort();
     const auditors = [...new Set(wpState.posts.map(p => p.auditor).filter(Boolean))].sort();
 
@@ -580,6 +506,15 @@ function populateFilterDropdowns() {
         });
         mtSel.innerHTML = html;
         mtSel.value = cur && [...mtSel.options].some(o => o.value === cur) ? cur : 'All';
+    }
+
+    const utSel = document.getElementById('wp-filter-user-type');
+    if (utSel) {
+        const cur = utSel.value;
+        utSel.innerHTML = '<option value="All">All User Types</option>' +
+            userTypes.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+        utSel.classList.toggle('hidden', userTypes.length === 0);
+        utSel.value = userTypes.includes(cur) ? cur : 'All';
     }
 
     const remSel = document.getElementById('wp-filter-remarks');
@@ -663,6 +598,7 @@ function getFilteredSortedPosts() {
     const search = (document.getElementById('wp-search-input')?.value || '').trim().toLowerCase();
     const levelVal = document.getElementById('wp-filter-level')?.value || 'All';
     const contentType = document.getElementById('wp-filter-content-type')?.value || 'All';
+    const userType = document.getElementById('wp-filter-user-type')?.value || 'All';
     const remarks = document.getElementById('wp-filter-remarks')?.value || 'All';
     const auditor = document.getElementById('wp-filter-auditor')?.value || 'All';
     const status = document.getElementById('wp-filter-status')?.value || 'All';
@@ -684,6 +620,7 @@ function getFilteredSortedPosts() {
             return false;
         }
 
+        if (userType !== 'All' && p.creatorType !== userType) return false;
         if (remarks !== 'All' && p.remarks !== remarks) return false;
         if (auditor !== 'All' && p.auditor !== auditor) return false;
 
@@ -789,14 +726,26 @@ function renderRoundActionBar() {
         `;
     } else if (wpState.currentRound === 2) {
         const r2Posts = wpState.posts.filter(p => p.inRound2);
+        const uniqueCreatorsCount = new Set(r2Posts.map(p => p.creator || 'Unknown')).size;
         const ratedCount = r2Posts.filter(p => p.judgeRating > 0).length;
         const r3Ready = r2Posts.filter(p => p.inRound3).length;
         bar.innerHTML = `
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
                 ${fileMeta}
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-cream-200/80 dark:bg-slate-700 text-gingerbread-700 dark:text-amber-200 border border-cream-300 dark:border-slate-600">
+                    <i class="fa-solid fa-users mr-1 text-[10px]"></i>${uniqueCreatorsCount} Creator${uniqueCreatorsCount === 1 ? '' : 's'}
+                </span>
                 <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
                     Rated: ${ratedCount} / ${r2Posts.length}
                 </span>
+                <div class="flex items-center gap-1">
+                    <button type="button" onclick="window.wpSetAllCreatorGroups(true)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-gingerbread-700 dark:text-slate-200 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">
+                        <i class="fa-solid fa-angles-down mr-1 text-[10px]"></i>Expand All
+                    </button>
+                    <button type="button" onclick="window.wpSetAllCreatorGroups(false)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-700 text-stone-600 dark:text-slate-300 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">
+                        <i class="fa-solid fa-angles-up mr-1 text-[10px]"></i>Collapse All
+                    </button>
+                </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
                 <div class="flex items-center gap-1.5 text-xs bg-cream-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-cream-200 dark:border-slate-700">
@@ -1229,6 +1178,195 @@ function renderRoundFooterControls(post) {
     `;
 }
 
+function renderPostCard(post) {
+    const isHighlighted = (wpState.currentRound === 1 && post.eligible)
+        || (wpState.currentRound === 2 && post.inRound3)
+        || (wpState.currentRound === 3 && post.isWinner);
+
+    const cardBorder = isHighlighted
+        ? (wpState.currentRound === 3 ? 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-700/60' : 'border-evergreen-400 ring-1 ring-evergreen-200 dark:ring-evergreen-800/60')
+        : 'border-cream-200 dark:border-slate-700';
+
+    const rankRibbon = (wpState.currentRound === 3 && post.isWinner)
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs shrink-0"><i class="fa-solid fa-trophy mr-0.5"></i>#${post.winnerRank || 1}</span>`
+        : '';
+
+    // Show hashtags as plain text inline (no badge/pill containers); include any missing tags for sessions loaded before inline-hashtag update
+    const combinedLower = `${post.title || ''} ${post.content || ''}`.toLowerCase();
+    const missingPlainTags = (post.hashtags || []).filter(h => !combinedLower.includes(`#${h.toLowerCase()}`)).map(h => `#${h}`);
+    const displayContent = [post.content || '', missingPlainTags.join(' ')].filter(Boolean).join(post.content ? '\n' : '');
+
+    const activeMediaIdx = wpCardMediaIndex.get(post.id) || 0;
+
+    return `
+        <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} overflow-hidden transition-all">
+            <div class="grid grid-cols-1 sm:grid-cols-2 h-full">
+                <!-- LEFT 50%: Post Details Only -->
+                <div class="p-3 flex flex-col justify-between min-w-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-slate-700">
+                    <div>
+                        <!-- Card Header: Post Type Icon + Content ID (quick copy) + Date Created | Content Level -->
+                        <div class="flex items-start justify-between gap-1.5 pb-2 border-b border-cream-200/80 dark:border-slate-700">
+                            <div class="flex items-center gap-2 min-w-0">
+                                ${renderPostTypeIcon(post)}
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1">
+                                        <span class="font-mono font-bold text-[11px] text-gingerbread-700 dark:text-amber-100 truncate" title="${esc(post.cardId)}">${esc(post.cardId)}</span>
+                                        <button type="button" data-wp-copy-id="true" onclick="window.wpCopyText('${esc(post.cardId)}', 'Content ID', this)" class="w-5 h-5 rounded-md bg-cream-200/80 dark:bg-slate-700 hover:bg-peppermint-100 dark:hover:bg-peppermint-900/40 text-gingerbread-600 dark:text-amber-200 hover:text-peppermint-600 flex items-center justify-center shrink-0 transition-colors" title="Copy Content ID">
+                                            <i class="fa-regular fa-copy text-[10px]"></i>
+                                        </button>
+                                    </div>
+                                    <div class="text-[9px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                                        <span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime || '-')}</span>
+                                        ${rankRibbon}
+                                        ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                            ${renderLevelBadge(post.contentLevel)}
+                        </div>
+
+                        <!-- Post Title, Creator (User Type) under Title, and Full Caption (plain hashtags) -->
+                        <div class="mt-2 space-y-1">
+                            ${post.title ? `<h5 class="text-xs font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line break-words">${esc(post.title)}</h5>` : ''}
+                            <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+                                <span class="font-semibold text-gingerbread-700 dark:text-amber-200 truncate max-w-[165px]" title="${esc(post.creator)}">${esc(post.creator)}</span>
+                                <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
+                            </div>
+                            ${displayContent ? `<p class="text-[11px] text-stone-700 dark:text-slate-300 whitespace-pre-line break-words leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-2.5 border border-cream-200/70 dark:border-slate-700/80 max-h-40 overflow-y-auto mt-1.5">${esc(displayContent)}</p>` : ''}
+                        </div>
+
+                        <!-- Embedded Shared Post Links -->
+                        ${renderLinksBlock(post)}
+
+                        <!-- Audit Metadata or Engagement Metrics Strip -->
+                        ${renderMetadataOrMetricsBlock(post)}
+
+                        ${renderExtraFieldsBlock(post)}
+                    </div>
+
+                    ${renderRoundFooterControls(post)}
+                </div>
+
+                <!-- RIGHT 50%: Media Viewer Container (1 Main + Facebook-style Side Strip) -->
+                <div id="wp-media-pane-${domSafeId(post.id)}" class="p-2.5 bg-cream-100/60 dark:bg-slate-900/40 flex items-center justify-center min-w-0">
+                    ${renderMediaPanel(post, activeMediaIdx)}
+                </div>
+            </div>
+        </article>
+    `;
+}
+
+function groupPostsByCreator(posts) {
+    const map = new Map();
+    posts.forEach(p => {
+        const key = p.creator || 'Unknown';
+        if (!map.has(key)) {
+            map.set(key, { key, creator: key, userTypes: new Set(), posts: [] });
+        }
+        const g = map.get(key);
+        if (p.creatorType) g.userTypes.add(p.creatorType);
+        g.posts.push(p);
+    });
+    return [...map.values()].map(g => ({
+        ...g,
+        userTypes: [...g.userTypes]
+    }));
+}
+
+window.wpToggleCreatorGroup = (btnEl) => {
+    const creatorKey = btnEl?.dataset?.creatorKey;
+    if (!creatorKey) return;
+    if (wpExpandedCreators.has(creatorKey)) {
+        wpExpandedCreators.delete(creatorKey);
+    } else {
+        wpExpandedCreators.add(creatorKey);
+    }
+    renderPostsGrid();
+};
+
+window.wpSetAllCreatorGroups = (expand) => {
+    const filtered = getFilteredSortedPosts();
+    if (expand) {
+        groupPostsByCreator(filtered).forEach(g => wpExpandedCreators.add(g.key));
+    } else {
+        wpExpandedCreators.clear();
+    }
+    renderPostsGrid();
+};
+
+function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
+    const groups = groupPostsByCreator(filtered);
+    grid.className = 'space-y-3';
+    if (paginationEl) paginationEl.classList.add('hidden');
+    if (showingEl) {
+        showingEl.innerText = `Showing all ${groups.length} creator${groups.length === 1 ? '' : 's'} (${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'})`;
+    }
+
+    grid.innerHTML = groups.map(group => {
+        const isOpen = wpExpandedCreators.has(group.key);
+        const ratedCount = group.posts.filter(p => p.judgeRating > 0).length;
+        const r3Count = group.posts.filter(p => p.inRound3).length;
+        const maxRating = Math.max(0, ...group.posts.map(p => p.judgeRating || 0));
+        const allRated = ratedCount === group.posts.length;
+
+        const userTypeBadges = group.userTypes.map(ut =>
+            `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(ut)}</span>`
+        ).join('');
+
+        const borderClass = r3Count > 0
+            ? 'border-evergreen-300 dark:border-evergreen-700'
+            : (isOpen ? 'border-peppermint-300 dark:border-peppermint-700' : 'border-cream-200 dark:border-slate-700');
+
+        return `
+            <section class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${borderClass} overflow-hidden transition-all" data-wp-creator-row="true" data-creator-name="${esc(group.creator)}">
+                <button type="button" data-creator-key="${esc(group.key)}" onclick="window.wpToggleCreatorGroup(this)" aria-expanded="${isOpen ? 'true' : 'false'}" class="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-cream-100/70 dark:hover:bg-slate-700/40 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                            ${esc(group.creator.charAt(0).toUpperCase())}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-fun font-bold text-sm sm:text-base text-gingerbread-700 dark:text-amber-100 truncate">${esc(group.creator)}</span>
+                                ${userTypeBadges}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
+                                    ${group.posts.length} eligible ${group.posts.length === 1 ? 'entry' : 'entries'}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${allRated ? 'bg-evergreen-50 dark:bg-evergreen-900/30 text-evergreen-700 dark:text-evergreen-300 border-evergreen-200 dark:border-evergreen-800' : 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800'}">
+                            Rated ${ratedCount}/${group.posts.length}
+                        </span>
+                        ${maxRating > 0 ? `
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-700">
+                                <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>Top ${maxRating}/5
+                            </span>
+                        ` : ''}
+                        ${r3Count > 0 ? `
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-evergreen-600 text-white shadow-xs">
+                                <i class="fa-solid fa-check mr-1 text-[10px]"></i>${r3Count} in R3
+                            </span>
+                        ` : ''}
+                        <span class="w-7 h-7 rounded-lg bg-cream-200/80 dark:bg-slate-700 text-gingerbread-700 dark:text-amber-200 flex items-center justify-center transition-transform duration-200 ${isOpen ? 'rotate-180 bg-peppermint-100 dark:bg-peppermint-900/40 text-peppermint-600' : ''}">
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </span>
+                    </div>
+                </button>
+                ${isOpen ? `
+                    <div class="p-3 sm:p-4 border-t border-cream-200 dark:border-slate-700 bg-cream-100/50 dark:bg-slate-900/30" data-wp-creator-panel="true">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            ${group.posts.map(renderPostCard).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+            </section>
+        `;
+    }).join('');
+
+    initInlineHlsVideos();
+}
+
 function renderPostsGrid() {
     const grid = document.getElementById('wp-posts-grid');
     const showingEl = document.getElementById('wp-showing-count');
@@ -1241,6 +1379,7 @@ function renderPostsGrid() {
     const totalFiltered = filtered.length;
 
     if (totalFiltered === 0) {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
         if (showingEl) showingEl.innerText = '0 posts';
         if (paginationEl) paginationEl.classList.add('hidden');
         const emptyMsg = wpState.currentRound === 1
@@ -1257,6 +1396,14 @@ function renderPostsGrid() {
         return;
     }
 
+    // Round 2: Creator List View showing all creators with collapsible dropdowns for each user's eligible entries
+    if (wpState.currentRound === 2) {
+        renderRound2CreatorList(filtered, grid, showingEl, paginationEl);
+        return;
+    }
+
+    grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
+
     const totalPages = wpShowAll ? 1 : Math.max(1, Math.ceil(totalFiltered / wpPerPage));
     if (wpPage > totalPages) wpPage = totalPages;
     if (wpPage < 1) wpPage = 1;
@@ -1267,83 +1414,7 @@ function renderPostsGrid() {
 
     if (showingEl) showingEl.innerText = `Showing ${startIdx + 1}–${endIdx} of ${totalFiltered}`;
 
-    grid.innerHTML = pageItems.map(post => {
-        const isHighlighted = (wpState.currentRound === 1 && post.eligible)
-            || (wpState.currentRound === 2 && post.inRound3)
-            || (wpState.currentRound === 3 && post.isWinner);
-
-        const cardBorder = isHighlighted
-            ? (wpState.currentRound === 3 ? 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-700/60' : 'border-evergreen-400 ring-1 ring-evergreen-200 dark:ring-evergreen-800/60')
-            : 'border-cream-200 dark:border-slate-700';
-
-        const rankRibbon = (wpState.currentRound === 3 && post.isWinner)
-            ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs shrink-0"><i class="fa-solid fa-trophy mr-0.5"></i>#${post.winnerRank || 1}</span>`
-            : '';
-
-        // Show hashtags as plain text inline (no badge/pill containers); include any missing tags for sessions loaded before inline-hashtag update
-        const combinedLower = `${post.title || ''} ${post.content || ''}`.toLowerCase();
-        const missingPlainTags = (post.hashtags || []).filter(h => !combinedLower.includes(`#${h.toLowerCase()}`)).map(h => `#${h}`);
-        const displayContent = [post.content || '', missingPlainTags.join(' ')].filter(Boolean).join(post.content ? '\n' : '');
-
-        const activeMediaIdx = wpCardMediaIndex.get(post.id) || 0;
-
-        return `
-            <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} overflow-hidden transition-all">
-                <div class="grid grid-cols-1 sm:grid-cols-2 h-full">
-                    <!-- LEFT 50%: Post Details Only -->
-                    <div class="p-3 flex flex-col justify-between min-w-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-slate-700">
-                        <div>
-                            <!-- Card Header: Post Type Icon + Content ID (quick copy) + Date Created | Content Level -->
-                            <div class="flex items-start justify-between gap-1.5 pb-2 border-b border-cream-200/80 dark:border-slate-700">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    ${renderPostTypeIcon(post)}
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1">
-                                            <span class="font-mono font-bold text-[11px] text-gingerbread-700 dark:text-amber-100 truncate" title="${esc(post.cardId)}">${esc(post.cardId)}</span>
-                                            <button type="button" data-wp-copy-id="true" onclick="window.wpCopyText('${esc(post.cardId)}', 'Content ID', this)" class="w-5 h-5 rounded-md bg-cream-200/80 dark:bg-slate-700 hover:bg-peppermint-100 dark:hover:bg-peppermint-900/40 text-gingerbread-600 dark:text-amber-200 hover:text-peppermint-600 flex items-center justify-center shrink-0 transition-colors" title="Copy Content ID">
-                                                <i class="fa-regular fa-copy text-[10px]"></i>
-                                            </button>
-                                        </div>
-                                        <div class="text-[9px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
-                                            <span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime || '-')}</span>
-                                            ${rankRibbon}
-                                            ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
-                                        </div>
-                                    </div>
-                                </div>
-                                ${renderLevelBadge(post.contentLevel)}
-                            </div>
-
-                            <!-- Post Title, Creator (User Type) under Title, and Full Caption (plain hashtags) -->
-                            <div class="mt-2 space-y-1">
-                                ${post.title ? `<h5 class="text-xs font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line break-words">${esc(post.title)}</h5>` : ''}
-                                <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
-                                    <span class="font-semibold text-gingerbread-700 dark:text-amber-200 truncate max-w-[165px]" title="${esc(post.creator)}">${esc(post.creator)}</span>
-                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
-                                </div>
-                                ${displayContent ? `<p class="text-[11px] text-stone-700 dark:text-slate-300 whitespace-pre-line break-words leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-2.5 border border-cream-200/70 dark:border-slate-700/80 max-h-40 overflow-y-auto mt-1.5">${esc(displayContent)}</p>` : ''}
-                            </div>
-
-                            <!-- Embedded Shared Post Links -->
-                            ${renderLinksBlock(post)}
-
-                            <!-- Audit Metadata or Engagement Metrics Strip -->
-                            ${renderMetadataOrMetricsBlock(post)}
-
-                            ${renderExtraFieldsBlock(post)}
-                        </div>
-
-                        ${renderRoundFooterControls(post)}
-                    </div>
-
-                    <!-- RIGHT 50%: Media Viewer Container (1 Main + Facebook-style Side Strip) -->
-                    <div id="wp-media-pane-${domSafeId(post.id)}" class="p-2.5 bg-cream-100/60 dark:bg-slate-900/40 flex items-center justify-center min-w-0">
-                        ${renderMediaPanel(post, activeMediaIdx)}
-                    </div>
-                </div>
-            </article>
-        `;
-    }).join('');
+    grid.innerHTML = pageItems.map(renderPostCard).join('');
 
     // Initialize HLS.js on rendered .m3u8 video players
     initInlineHlsVideos();
@@ -1682,8 +1753,7 @@ window.wpExportAndClear = async () => {
         return;
     }
 
-    const taskObj = getSelectedTaskObj();
-    const campaignLabel = taskObj ? taskObj.title : (wpState.fileName.replace(/\.[^.]+$/, '') || 'Campaign');
+    const campaignLabel = wpState.fileName.replace(/\.[^.]+$/, '') || 'Campaign';
 
     const r2Posts = wpState.posts
         .filter(p => p.inRound2)
@@ -1716,7 +1786,6 @@ window.wpExportAndClear = async () => {
     XLSX.writeFile(wb, `Winners_${safeName}_${stamp}.xlsx`);
 
     await clearLocalState();
-    populateTaskDropdown();
     renderWorkspace();
     if (window.showToast) window.showToast('Winners exported and local data cleared!', 'success');
 };
@@ -1724,7 +1793,6 @@ window.wpExportAndClear = async () => {
 window.wpConfirmClearLocalData = async () => {
     if (!window.confirm('Clear all locally uploaded campaign posts and judging progress?')) return;
     await clearLocalState();
-    populateTaskDropdown();
     renderWorkspace();
     if (window.showToast) window.showToast('Local Winner Picker data cleared.', 'success');
 };
@@ -1799,7 +1867,6 @@ export function init(container) {
 
     (async () => {
         wpState = await loadLocalState();
-        populateTaskDropdown();
         if (wpState.posts.length > 0) {
             populateFilterDropdowns();
         }
