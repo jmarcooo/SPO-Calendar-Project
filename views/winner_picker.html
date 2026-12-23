@@ -89,16 +89,50 @@
 
     <!-- Active Workspace -->
     <div id="wp-workspace" class="hidden space-y-4">
-        <!-- Uploaded File Info + Round Action Bar + Filters -->
-        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-4 space-y-3">
-            <!-- Round-specific Top Action Strip -->
-            <div id="wp-round-action-bar" class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-cream-200 dark:border-slate-700">
+        <!-- Uploaded File Info + Round Action Bar -->
+        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 px-4 py-3">
+            <div id="wp-round-action-bar" class="flex flex-wrap items-center justify-between gap-3">
                 <!-- Populated dynamically per round -->
+            </div>
+        </div>
+
+        <!-- Sticky Filter, Search & Round 2 Prize Budget Bar -->
+        <div id="wp-sticky-toolbar" class="sticky -top-4 sm:-top-6 z-20 bg-cream-50/95 dark:bg-slate-800/95 backdrop-blur-md rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-3.5 space-y-2.5">
+            <!-- Round 2 Budget Setter & Live Allocation Tracker (visible only in Round 2) -->
+            <div id="wp-r2-budget-bar" class="hidden pb-2.5 border-b border-cream-200 dark:border-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/70 rounded-xl px-3 py-1.5 shadow-2xs">
+                            <span class="text-[11px] font-fun font-bold text-gingerbread-700 dark:text-amber-200 uppercase tracking-wide">
+                                <i class="fa-solid fa-wallet text-amber-500 mr-1"></i>Total Budget (₱)
+                            </span>
+                            <input type="number" id="wp-budget-input" min="0" step="any" placeholder="0.00" oninput="window.wpSetTotalBudget(this.value)" onchange="window.wpSetTotalBudget(this.value)" class="w-32 py-0.5 px-2 text-xs sm:text-sm font-fun font-extrabold text-right bg-cream-50 dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg text-gingerbread-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-peppermint-400">
+                        </div>
+
+                        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800">
+                            <span class="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-300">Allocated</span>
+                            <span id="wp-budget-allocated" class="text-sm font-fun font-extrabold text-sky-800 dark:text-sky-200">₱0.00</span>
+                            <span id="wp-budget-allocated-users" class="text-[10px] font-semibold text-sky-600/80 dark:text-sky-300/80">(0 users)</span>
+                        </div>
+
+                        <div id="wp-budget-remaining-box" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-evergreen-50 dark:bg-evergreen-900/30 border border-evergreen-200 dark:border-evergreen-800">
+                            <span class="text-[10px] font-bold uppercase opacity-80">Remaining</span>
+                            <span id="wp-budget-remaining" class="text-sm font-fun font-extrabold">₱0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 min-w-[140px] flex-1 max-w-xs">
+                        <div class="flex-1 h-2 bg-cream-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div id="wp-budget-progress" class="h-full bg-gradient-to-r from-evergreen-500 to-amber-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                        <span id="wp-budget-pct" class="text-[11px] font-fun font-bold text-gingerbread-600 dark:text-amber-200 shrink-0">0%</span>
+                    </div>
+                </div>
             </div>
 
             <!-- Filter & Search Controls -->
-            <div class="flex flex-wrap items-center gap-2.5">
-                <div class="relative flex-1 min-w-[210px] max-w-xs">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 min-w-[200px] max-w-xs">
                     <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-stone-400">
                         <i class="fa-solid fa-magnifying-glass text-xs"></i>
                     </span>
@@ -115,6 +149,9 @@
 
                 <select id="wp-filter-user-type" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
                     <option value="All">All User Types</option>
+                    <option value="PGC">PGC</option>
+                    <option value="UGC">UGC</option>
+                    <option value="Content Writer">Content Writer</option>
                 </select>
 
                 <select id="wp-filter-remarks" onchange="window.wpApplyFilters()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-medium focus:ring-peppermint-400 cursor-pointer">
@@ -133,6 +170,7 @@
                     <option value="default">Sort: Default</option>
                     <option value="contentLevel">Sort: Highest Content Level</option>
                     <option value="judgeRating">Sort: Highest Judge Rating</option>
+                    <option value="prizeAmount">Sort: Highest Prize</option>
                     <option value="mediaCount">Sort: Most Media</option>
                     <option value="newest">Sort: Newest Created</option>
                     <option value="oldest">Sort: Oldest Created</option>

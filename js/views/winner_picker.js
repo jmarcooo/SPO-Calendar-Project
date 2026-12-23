@@ -21,6 +21,8 @@ function createEmptyState() {
         uploadedAt: '',
         currentRound: 1,
         hasEngagementMetrics: false,
+        totalBudget: 0,
+        creatorPrizes: {},
         posts: []
     };
 }
@@ -45,6 +47,13 @@ function openWPDB() {
 }
 
 async function loadLocalState() {
+    const normalize = (data) => ({
+        ...createEmptyState(),
+        ...data,
+        totalBudget: Number(data.totalBudget) || 0,
+        creatorPrizes: (data.creatorPrizes && typeof data.creatorPrizes === 'object') ? data.creatorPrizes : {}
+    });
+
     try {
         const db = await openWPDB();
         const data = await new Promise((resolve, reject) => {
@@ -56,7 +65,7 @@ async function loadLocalState() {
         });
         db.close();
         if (data && typeof data === 'object' && Array.isArray(data.posts)) {
-            return { ...createEmptyState(), ...data };
+            return normalize(data);
         }
     } catch (e) {
         // Fallback to localStorage below
@@ -67,7 +76,7 @@ async function loadLocalState() {
         if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.posts)) {
-                return { ...createEmptyState(), ...parsed };
+                return normalize(parsed);
             }
         }
     } catch (e) {
@@ -455,6 +464,8 @@ window.wpHandleFileUpload = (event) => {
             wpState.uploadedAt = new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             wpState.currentRound = 1;
             wpState.hasEngagementMetrics = hasEngagementMetrics;
+            wpState.totalBudget = 0;
+            wpState.creatorPrizes = {};
             wpState.posts = parsedPosts;
             wpPage = 1;
             wpShowAll = false;
@@ -476,7 +487,16 @@ window.wpHandleFileUpload = (event) => {
 function populateFilterDropdowns() {
     const levels = [...new Set(wpState.posts.map(p => p.contentLevel).filter(l => l !== null && l !== undefined))].sort((a, b) => b - a);
     const contentTypes = [...new Set(wpState.posts.map(p => p.contentType).filter(Boolean))].sort();
-    const userTypes = [...new Set(wpState.posts.map(p => p.creatorType).filter(Boolean))].sort();
+    const presetUserTypes = ['PGC', 'UGC', 'Content Writer'];
+    const userTypesMap = new Map();
+    presetUserTypes.forEach(u => userTypesMap.set(u.toLowerCase(), u));
+    wpState.posts.forEach(p => {
+        const val = String(p.creatorType || '').trim();
+        if (val && !userTypesMap.has(val.toLowerCase())) {
+            userTypesMap.set(val.toLowerCase(), val);
+        }
+    });
+    const userTypes = [...userTypesMap.values()];
     const remarksList = [...new Set(wpState.posts.map(p => p.remarks).filter(Boolean))].sort();
     const auditors = [...new Set(wpState.posts.map(p => p.auditor).filter(Boolean))].sort();
 
@@ -513,7 +533,7 @@ function populateFilterDropdowns() {
         const cur = utSel.value;
         utSel.innerHTML = '<option value="All">All User Types</option>' +
             userTypes.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
-        utSel.classList.toggle('hidden', userTypes.length === 0);
+        utSel.classList.remove('hidden');
         utSel.value = userTypes.includes(cur) ? cur : 'All';
     }
 
@@ -543,6 +563,7 @@ function populateFilterDropdowns() {
             <option value="default">Sort: Default</option>
             <option value="contentLevel">Sort: Highest Content Level</option>
             <option value="judgeRating">Sort: Highest Judge Rating</option>
+            <option value="prizeAmount">Sort: Highest Prize</option>
             <option value="mediaCount">Sort: Most Media</option>
             <option value="newest">Sort: Newest Created</option>
             <option value="oldest">Sort: Oldest Created</option>
@@ -573,6 +594,8 @@ function updateStatusFilterOptions() {
     } else if (wpState.currentRound === 2) {
         statusSel.innerHTML = `
             <option value="All">All Round 2</option>
+            <option value="allocated">With Prize (> ₱0)</option>
+            <option value="unallocated">No Prize (₱0)</option>
             <option value="unrated">Unrated Only</option>
             <option value="rated">Rated Only</option>
             <option value="inRound3">Advancing to R3</option>
@@ -620,7 +643,7 @@ function getFilteredSortedPosts() {
             return false;
         }
 
-        if (userType !== 'All' && p.creatorType !== userType) return false;
+        if (userType !== 'All' && (p.creatorType || '').toLowerCase() !== userType.toLowerCase()) return false;
         if (remarks !== 'All' && p.remarks !== remarks) return false;
         if (auditor !== 'All' && p.auditor !== auditor) return false;
 
@@ -628,6 +651,9 @@ function getFilteredSortedPosts() {
             if (status === 'selected' && !p.eligible) return false;
             if (status === 'unselected' && p.eligible) return false;
         } else if (wpState.currentRound === 2) {
+            const cPrize = getCreatorPrize(p.creator);
+            if (status === 'allocated' && cPrize <= 0) return false;
+            if (status === 'unallocated' && cPrize > 0) return false;
             if (status === 'unrated' && p.judgeRating > 0) return false;
             if (status === 'rated' && p.judgeRating === 0) return false;
             if (status === 'inRound3' && !p.inRound3) return false;
@@ -637,7 +663,7 @@ function getFilteredSortedPosts() {
         }
 
         if (search) {
-            const hay = `${p.cardId} ${p.creator} ${p.title} ${p.content} ${p.hashtags.join(' ')} ${p.auditor} ${p.remarks} ${p.gameName} ${p.judgeNote}`.toLowerCase();
+            const hay = `${p.cardId} ${p.creator} ${p.creatorType} ${p.title} ${p.content} ${p.hashtags.join(' ')} ${p.auditor} ${p.remarks} ${p.gameName} ${p.judgeNote}`.toLowerCase();
             if (!hay.includes(search)) return false;
         }
         return true;
@@ -650,9 +676,12 @@ function getFilteredSortedPosts() {
                 return (a.winnerRank || 999) - (b.winnerRank || 999);
             }
             if (b.judgeRating !== a.judgeRating) return b.judgeRating - a.judgeRating;
+            if (getCreatorPrize(b.creator) !== getCreatorPrize(a.creator)) return getCreatorPrize(b.creator) - getCreatorPrize(a.creator);
             if ((b.contentLevel ?? -1) !== (a.contentLevel ?? -1)) return (b.contentLevel ?? -1) - (a.contentLevel ?? -1);
             return (b.mediaCount || 0) - (a.mediaCount || 0);
         });
+    } else if (sortBy === 'prizeAmount') {
+        list.sort((a, b) => (getCreatorPrize(b.creator) - getCreatorPrize(a.creator)) || (b.judgeRating - a.judgeRating));
     } else if (sortBy === 'contentLevel') {
         list.sort((a, b) => ((b.contentLevel ?? -1) - (a.contentLevel ?? -1)) || ((b.mediaCount || 0) - (a.mediaCount || 0)));
     } else if (sortBy === 'mediaCount') {
@@ -698,6 +727,133 @@ function renderStepper() {
         el.className = `text-left p-4 rounded-2xl border-2 transition-all flex items-center justify-between gap-3 bg-cream-50 dark:bg-slate-800 ${isActive ? c.activeBorder : c.idleBorder}`;
     });
 }
+
+// --- Round 2 Prize Budget & Creator Allocation Helpers ---
+let wpBudgetSaveTimer = null;
+
+function formatPHP(amount) {
+    const num = Number(amount) || 0;
+    const abs = Math.abs(num);
+    const hasCents = Math.abs(abs - Math.round(abs)) > 0.001;
+    const formatted = abs.toLocaleString('en-PH', {
+        minimumFractionDigits: hasCents ? 2 : 0,
+        maximumFractionDigits: 2
+    });
+    return num < 0 ? `-₱${formatted}` : `₱${formatted}`;
+}
+
+function getCreatorPrize(creator) {
+    const key = creator || 'Unknown';
+    const val = wpState.creatorPrizes ? wpState.creatorPrizes[key] : 0;
+    return Number(val) > 0 ? Number(val) : 0;
+}
+
+function getRound2BudgetSummary() {
+    const r2Creators = new Set(wpState.posts.filter(p => p.inRound2).map(p => p.creator || 'Unknown'));
+    let allocated = 0;
+    let allocatedUsers = 0;
+    r2Creators.forEach(c => {
+        const amt = getCreatorPrize(c);
+        if (amt > 0) {
+            allocated += amt;
+            allocatedUsers++;
+        }
+    });
+    const total = Math.max(0, Number(wpState.totalBudget) || 0);
+    const remaining = total - allocated;
+    const pct = total > 0 ? Math.round((allocated / total) * 100) : (allocated > 0 ? 100 : 0);
+    return { total, allocated, remaining, allocatedUsers, totalCreators: r2Creators.size, pct };
+}
+
+function renderRound2BudgetBar() {
+    const bar = document.getElementById('wp-r2-budget-bar');
+    if (!bar) return;
+
+    const show = wpState.currentRound === 2 && wpState.posts.length > 0;
+    bar.classList.toggle('hidden', !show);
+    if (!show) return;
+
+    const { total, allocated, remaining, allocatedUsers, pct } = getRound2BudgetSummary();
+
+    const budgetInput = document.getElementById('wp-budget-input');
+    if (budgetInput && document.activeElement !== budgetInput) {
+        budgetInput.value = total > 0 ? String(total) : '';
+    }
+
+    const allocEl = document.getElementById('wp-budget-allocated');
+    const usersEl = document.getElementById('wp-budget-allocated-users');
+    const remEl = document.getElementById('wp-budget-remaining');
+    const remBox = document.getElementById('wp-budget-remaining-box');
+    const progEl = document.getElementById('wp-budget-progress');
+    const pctEl = document.getElementById('wp-budget-pct');
+
+    if (allocEl) allocEl.innerText = formatPHP(allocated);
+    if (usersEl) usersEl.innerText = `(${allocatedUsers} ${allocatedUsers === 1 ? 'user' : 'users'})`;
+    if (remEl) remEl.innerText = formatPHP(remaining);
+
+    const isOver = remaining < 0;
+    if (remBox) {
+        remBox.className = isOver
+            ? 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-peppermint-50 dark:bg-peppermint-900/40 border border-peppermint-300 dark:border-peppermint-700 text-peppermint-700 dark:text-peppermint-300'
+            : 'flex items-center gap-2 px-3 py-1.5 rounded-xl bg-evergreen-50 dark:bg-evergreen-900/30 border border-evergreen-200 dark:border-evergreen-800 text-evergreen-700 dark:text-evergreen-300';
+    }
+    if (progEl) {
+        progEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        progEl.className = isOver
+            ? 'h-full bg-gradient-to-r from-peppermint-500 to-rose-600 rounded-full transition-all duration-200'
+            : 'h-full bg-gradient-to-r from-evergreen-500 to-amber-500 rounded-full transition-all duration-200';
+    }
+    if (pctEl) {
+        pctEl.innerText = isOver ? `${pct}% (Over!)` : `${pct}%`;
+        pctEl.className = isOver
+            ? 'text-[11px] font-fun font-bold text-peppermint-600 dark:text-peppermint-400 shrink-0'
+            : 'text-[11px] font-fun font-bold text-gingerbread-600 dark:text-amber-200 shrink-0';
+    }
+}
+
+function scheduleBudgetSave(immediate = false) {
+    if (wpBudgetSaveTimer) clearTimeout(wpBudgetSaveTimer);
+    if (immediate) {
+        saveLocalState();
+    } else {
+        wpBudgetSaveTimer = setTimeout(() => saveLocalState(), 250);
+    }
+}
+
+window.wpSetTotalBudget = (val) => {
+    const num = parseFloat(val);
+    wpState.totalBudget = Number.isFinite(num) && num > 0 ? num : 0;
+    renderRound2BudgetBar();
+    scheduleBudgetSave(false);
+};
+
+window.wpUpdateCreatorPrize = (inputEl, immediateSave = false) => {
+    const creatorKey = inputEl?.dataset?.wpCreatorPrize;
+    if (!creatorKey) return;
+    const num = parseFloat(inputEl.value);
+    if (!wpState.creatorPrizes || typeof wpState.creatorPrizes !== 'object') {
+        wpState.creatorPrizes = {};
+    }
+    if (Number.isFinite(num) && num > 0) {
+        wpState.creatorPrizes[creatorKey] = num;
+    } else {
+        delete wpState.creatorPrizes[creatorKey];
+    }
+
+    // Highlight input wrapper cleanly when a prize > 0 is allocated
+    const wrap = inputEl.closest('[data-wp-prize-wrap]');
+    if (wrap) {
+        const hasPrize = getCreatorPrize(creatorKey) > 0;
+        wrap.classList.toggle('border-evergreen-400', hasPrize);
+        wrap.classList.toggle('bg-evergreen-50/70', hasPrize);
+        wrap.classList.toggle('dark:bg-evergreen-900/30', hasPrize);
+        wrap.classList.toggle('border-cream-300', !hasPrize);
+        wrap.classList.toggle('bg-white', !hasPrize);
+    }
+
+    renderRound2BudgetBar();
+    scheduleBudgetSave(immediateSave);
+};
 
 function renderRoundActionBar() {
     const bar = document.getElementById('wp-round-action-bar');
@@ -751,6 +907,7 @@ function renderRoundActionBar() {
                 <div class="flex items-center gap-1.5 text-xs bg-cream-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-cream-200 dark:border-slate-700">
                     <span class="font-semibold text-stone-600 dark:text-slate-300">Auto-advance:</span>
                     <select id="wp-min-star-select" onchange="window.wpSetMinStar(this.value)" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg py-1 pl-2 pr-6 font-bold text-amber-700 dark:text-amber-300 cursor-pointer">
+                        <option value="prize" ${wpMinStarThreshold === 'prize' ? 'selected' : ''}>Prize &gt; ₱0</option>
                         <option value="5" ${wpMinStarThreshold === 5 ? 'selected' : ''}>5 ★ Only</option>
                         <option value="4" ${wpMinStarThreshold === 4 ? 'selected' : ''}>≥ 4 ★</option>
                         <option value="3" ${wpMinStarThreshold === 3 ? 'selected' : ''}>≥ 3 ★</option>
@@ -768,10 +925,18 @@ function renderRoundActionBar() {
         `;
     } else {
         const r3Posts = wpState.posts.filter(p => p.inRound3);
-        const winnersCount = r3Posts.filter(p => p.isWinner).length;
+        const winners = r3Posts.filter(p => p.isWinner);
+        const winnersCount = winners.length;
+        const uniqueWinnerCreators = [...new Set(winners.map(p => p.creator || 'Unknown'))];
+        const winnersPrizeTotal = uniqueWinnerCreators.reduce((sum, c) => sum + getCreatorPrize(c), 0);
         bar.innerHTML = `
             <div class="flex flex-wrap items-center gap-2.5">
                 ${fileMeta}
+                ${winnersPrizeTotal > 0 ? `
+                    <span class="text-xs font-bold font-fun px-2.5 py-1 rounded-full bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-800 dark:text-evergreen-300 border border-evergreen-200 dark:border-evergreen-800">
+                        <i class="fa-solid fa-coins mr-1 text-[10px]"></i>Winners Prize Total: ${formatPHP(winnersPrizeTotal)}
+                    </span>
+                ` : ''}
                 <div class="flex items-center gap-1.5 text-xs bg-cream-100 dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-cream-200 dark:border-slate-700">
                     <span class="font-semibold text-stone-600 dark:text-slate-300">Top</span>
                     <input type="number" id="wp-top-n-input" min="1" max="100" value="${wpTopN}" onchange="window.wpSetTopN(this.value)" class="w-14 py-0.5 px-2 text-xs font-bold font-fun text-center bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg text-gingerbread-700 dark:text-white">
@@ -1150,14 +1315,20 @@ function renderRoundFooterControls(post) {
     const winBtnClass = post.isWinner
         ? 'bg-gradient-to-r from-peppermint-500 to-amber-500 text-white border-transparent shadow-md shadow-peppermint-500/20'
         : 'bg-white dark:bg-slate-700 hover:bg-amber-50 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
+    const creatorPrize = getCreatorPrize(post.creator);
 
     return `
         <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <div class="flex items-center gap-1.5 text-[11px] min-w-0">
+                <div class="flex items-center gap-1.5 text-[11px] min-w-0 flex-wrap">
                     <span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 shrink-0">
                         <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>${post.judgeRating || 0}/5
                     </span>
+                    ${creatorPrize > 0 ? `
+                        <span class="px-1.5 py-0.5 rounded-full bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-800 dark:text-evergreen-300 font-bold font-fun border border-evergreen-200 dark:border-evergreen-800 shrink-0">
+                            ${formatPHP(creatorPrize)}
+                        </span>
+                    ` : ''}
                     ${post.judgeNote ? `<span class="text-stone-500 dark:text-slate-400 italic truncate" title="${esc(post.judgeNote)}">"${esc(post.judgeNote)}"</span>` : ''}
                 </div>
                 ${copyUrlBtn}
@@ -1308,18 +1479,24 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
         const r3Count = group.posts.filter(p => p.inRound3).length;
         const maxRating = Math.max(0, ...group.posts.map(p => p.judgeRating || 0));
         const allRated = ratedCount === group.posts.length;
+        const creatorPrize = getCreatorPrize(group.key);
+        const hasPrize = creatorPrize > 0;
 
         const userTypeBadges = group.userTypes.map(ut =>
             `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(ut)}</span>`
         ).join('');
 
-        const borderClass = r3Count > 0
+        const borderClass = (r3Count > 0 || hasPrize)
             ? 'border-evergreen-300 dark:border-evergreen-700'
             : (isOpen ? 'border-peppermint-300 dark:border-peppermint-700' : 'border-cream-200 dark:border-slate-700');
 
+        const prizeWrapTone = hasPrize
+            ? 'border-evergreen-400 bg-evergreen-50/70 dark:bg-evergreen-900/30 dark:border-evergreen-700'
+            : 'border-cream-300 bg-white dark:bg-slate-900 dark:border-slate-600';
+
         return `
             <section class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${borderClass} overflow-hidden transition-all" data-wp-creator-row="true" data-creator-name="${esc(group.creator)}">
-                <button type="button" data-creator-key="${esc(group.key)}" onclick="window.wpToggleCreatorGroup(this)" aria-expanded="${isOpen ? 'true' : 'false'}" class="w-full px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-cream-100/70 dark:hover:bg-slate-700/40 transition-colors">
+                <div role="button" tabindex="0" data-creator-key="${esc(group.key)}" onclick="window.wpToggleCreatorGroup(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.wpToggleCreatorGroup(this);}" aria-expanded="${isOpen ? 'true' : 'false'}" class="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-left hover:bg-cream-100/70 dark:hover:bg-slate-700/40 transition-colors cursor-pointer">
                     <div class="flex items-center gap-3 min-w-0">
                         <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
                             ${esc(group.creator.charAt(0).toUpperCase())}
@@ -1334,7 +1511,13 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
                             </div>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <!-- Per-Creator Win Prize Input -->
+                        <div data-wp-prize-wrap="true" onclick="event.stopPropagation()" onkeydown="event.stopPropagation()" class="flex items-center gap-1 rounded-xl border px-2.5 py-1 shadow-2xs transition-colors ${prizeWrapTone}" title="Set how much ${esc(group.creator)} will win (PHP)">
+                            <span class="text-[11px] font-fun font-bold text-evergreen-700 dark:text-evergreen-300">Win ₱</span>
+                            <input type="number" min="0" step="any" data-wp-creator-prize="${esc(group.key)}" value="${hasPrize ? creatorPrize : ''}" placeholder="0" oninput="window.wpUpdateCreatorPrize(this, false)" onchange="window.wpUpdateCreatorPrize(this, true)" class="w-24 py-0.5 px-1 text-xs font-fun font-extrabold text-right bg-transparent border-0 focus:ring-0 text-gingerbread-700 dark:text-white placeholder-stone-300 dark:placeholder-slate-500">
+                        </div>
+
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${allRated ? 'bg-evergreen-50 dark:bg-evergreen-900/30 text-evergreen-700 dark:text-evergreen-300 border-evergreen-200 dark:border-evergreen-800' : 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-800'}">
                             Rated ${ratedCount}/${group.posts.length}
                         </span>
@@ -1352,7 +1535,7 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
                             <i class="fa-solid fa-chevron-down text-xs"></i>
                         </span>
                     </div>
-                </button>
+                </div>
                 ${isOpen ? `
                     <div class="p-3 sm:p-4 border-t border-cream-200 dark:border-slate-700 bg-cream-100/50 dark:bg-slate-900/30" data-wp-creator-panel="true">
                         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1450,7 +1633,10 @@ function renderWorkspace() {
     renderStepper();
     if (hasPosts) {
         renderRoundActionBar();
+        renderRound2BudgetBar();
         renderPostsGrid();
+    } else {
+        renderRound2BudgetBar();
     }
 }
 
@@ -1568,14 +1754,17 @@ window.wpToggleRound3 = async (postId) => {
 };
 
 window.wpSetMinStar = (val) => {
-    wpMinStarThreshold = parseInt(val, 10) || 4;
+    wpMinStarThreshold = val === 'prize' ? 'prize' : (parseInt(val, 10) || 4);
 };
 
 window.wpSelectByMinRating = async () => {
     const r2Posts = wpState.posts.filter(p => p.inRound2);
     let advanced = 0;
     r2Posts.forEach(p => {
-        if ((p.judgeRating || 0) >= wpMinStarThreshold) {
+        const qualifies = wpMinStarThreshold === 'prize'
+            ? getCreatorPrize(p.creator) > 0
+            : (p.judgeRating || 0) >= wpMinStarThreshold;
+        if (qualifies) {
             p.inRound3 = true;
             advanced++;
         } else {
@@ -1588,18 +1777,27 @@ window.wpSelectByMinRating = async () => {
     renderStepper();
     renderRoundActionBar();
     renderPostsGrid();
-    if (window.showToast) window.showToast(`${advanced} post${advanced === 1 ? '' : 's'} rated ≥ ${wpMinStarThreshold} ★ marked for Round 3!`, 'success');
+    if (window.showToast) {
+        const msg = wpMinStarThreshold === 'prize'
+            ? `${advanced} post${advanced === 1 ? '' : 's'} with allocated prize > ₱0 marked for Round 3!`
+            : `${advanced} post${advanced === 1 ? '' : 's'} rated ≥ ${wpMinStarThreshold} ★ marked for Round 3!`;
+        window.showToast(msg, 'success');
+    }
 };
 
 window.wpMoveToRound3 = async () => {
     let r3Posts = wpState.posts.filter(p => p.inRound3);
     if (r3Posts.length === 0) {
-        const r2Rated = wpState.posts.filter(p => p.inRound2 && (p.judgeRating || 0) >= wpMinStarThreshold);
-        if (r2Rated.length > 0) {
-            r2Rated.forEach(p => { p.inRound3 = true; });
-            r3Posts = r2Rated;
+        const r2Prize = wpState.posts.filter(p => p.inRound2 && getCreatorPrize(p.creator) > 0);
+        const r2Rated = wpState.posts.filter(p => p.inRound2 && (p.judgeRating || 0) >= (typeof wpMinStarThreshold === 'number' ? wpMinStarThreshold : 4));
+        const autoPool = wpMinStarThreshold === 'prize'
+            ? (r2Prize.length > 0 ? r2Prize : r2Rated)
+            : (r2Rated.length > 0 ? r2Rated : r2Prize);
+        if (autoPool.length > 0) {
+            autoPool.forEach(p => { p.inRound3 = true; });
+            r3Posts = autoPool;
         } else {
-            if (window.showToast) window.showToast('Please rate or advance at least one post to Round 3 first.', 'error');
+            if (window.showToast) window.showToast('Please allocate a prize, rate, or advance at least one post to Round 3 first.', 'error');
             return;
         }
     }
@@ -1708,6 +1906,7 @@ function postToExportRow(p, campaignLabel, extra = {}) {
         'Post URL': buildPostUrl(p.cardId),
         'Created By': p.creator,
         'User Type': p.creatorType,
+        'Prize Amount (PHP)': getCreatorPrize(p.creator) || '',
         'Title': p.title,
         'Content': p.content,
         'Hashtags': p.hashtags.map(h => `#${h}`).join(' '),
