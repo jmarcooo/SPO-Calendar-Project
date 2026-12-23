@@ -208,6 +208,28 @@
                     <option value="All">All Posts</option>
                 </select>
 
+                <!-- Round 2 Only: Number of Eligible Posts Filter -->
+                <div id="wp-r2-entries-filter-wrap" class="hidden inline-flex flex-wrap items-center gap-1.5 bg-sky-50/80 dark:bg-sky-900/25 border border-sky-200 dark:border-sky-800 rounded-xl px-2 py-1">
+                    <span class="text-[11px] font-fun font-bold text-sky-800 dark:text-sky-300 pl-0.5 flex items-center gap-1">
+                        <i class="fa-solid fa-layer-group text-[10px]"></i>
+                        <span>Posts:</span>
+                    </span>
+                    <select id="wp-r2-entries-op" onchange="window.wpUpdateR2EntriesFilter(false)" class="text-xs bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-600 rounded-lg py-0.5 pl-2 pr-6 text-stone-700 dark:text-slate-200 font-semibold focus:ring-peppermint-400 cursor-pointer">
+                        <option value="all">All</option>
+                        <option value="gte">≥ At least</option>
+                        <option value="eq">= Exactly</option>
+                        <option value="lte">≤ At most</option>
+                    </select>
+                    <input type="number" id="wp-r2-entries-val" min="1" step="1" placeholder="#" oninput="window.wpUpdateR2EntriesFilter(true)" class="w-12 py-0.5 px-1.5 text-xs font-fun font-bold text-center bg-white dark:bg-slate-800 border border-sky-200 dark:border-slate-600 rounded-lg text-gingerbread-700 dark:text-white placeholder-stone-400 focus:ring-peppermint-400" title="Filter by number of eligible posts">
+                    <div class="inline-flex items-center gap-0.5">
+                        <button type="button" data-wp-r2-preset="true" data-preset-op="all" data-preset-val="" onclick="window.wpSetR2EntriesPreset('all', '')" class="px-1.5 py-0.5 rounded-md text-[10px] font-fun font-bold bg-peppermint-500 text-white border border-peppermint-500 transition-colors">All</button>
+                        <button type="button" data-wp-r2-preset="true" data-preset-op="eq" data-preset-val="1" onclick="window.wpSetR2EntriesPreset('eq', 1)" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-stone-600 dark:text-slate-300 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">1</button>
+                        <button type="button" data-wp-r2-preset="true" data-preset-op="gte" data-preset-val="2" onclick="window.wpSetR2EntriesPreset('gte', 2)" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-stone-600 dark:text-slate-300 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">2+</button>
+                        <button type="button" data-wp-r2-preset="true" data-preset-op="gte" data-preset-val="3" onclick="window.wpSetR2EntriesPreset('gte', 3)" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-stone-600 dark:text-slate-300 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">3+</button>
+                        <button type="button" data-wp-r2-preset="true" data-preset-op="gte" data-preset-val="5" onclick="window.wpSetR2EntriesPreset('gte', 5)" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-white dark:bg-slate-700 text-stone-600 dark:text-slate-300 border border-cream-300 dark:border-slate-600 hover:bg-cream-200/60 transition-colors">5+</button>
+                    </div>
+                </div>
+
                 <select id="wp-sort-select" onchange="window.wpApplyFilters()" class="text-xs bg-cream-100 dark:bg-slate-900 border border-cream-300 dark:border-slate-600 rounded-xl py-1.5 pl-2.5 pr-7 text-gingerbread-700 dark:text-amber-200 font-semibold focus:ring-peppermint-400 cursor-pointer">
                     <option value="default">Sort: Default</option>
                     <option value="contentLevel">Sort: Highest Content Level</option>
