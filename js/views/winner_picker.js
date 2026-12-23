@@ -910,7 +910,7 @@ function renderMediaPanel(post, activeIdx = 0) {
         const imgGalleryIdx = Math.max(0, images.indexOf(current));
         mainStageHtml = `
             <div class="w-full h-[270px] sm:h-[290px] rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center relative group">
-                <img src="${esc(current.url)}" alt="Post media ${safeIdx + 1}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-1 select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                <img src="${esc(current.url)}" alt="Post media ${safeIdx + 1}" loading="lazy" referrerpolicy="no-referrer" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${imgGalleryIdx})" class="w-full h-full object-contain p-1 select-none cursor-zoom-in" title="Click to open image viewer" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
                 <a href="${esc(current.url)}" target="_blank" rel="noopener" class="hidden p-3 text-[11px] text-peppermint-600 dark:text-peppermint-400 hover:underline flex flex-col items-center justify-center gap-1 text-center">
                     <i class="fa-regular fa-image text-xl opacity-70"></i>
                     <span class="font-semibold">Open Image ${safeIdx + 1} <i class="fa-solid fa-up-right-from-square text-[9px]"></i></span>
@@ -924,14 +924,6 @@ function renderMediaPanel(post, activeIdx = 0) {
                         <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </button>
                 ` : ''}
-                <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-                    <button type="button" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${imgGalleryIdx})" class="w-6 h-6 rounded-md bg-stone-900/70 hover:bg-stone-900/90 text-white text-[9px] flex items-center justify-center transition-colors" title="View fullscreen">
-                        <i class="fa-solid fa-expand"></i>
-                    </button>
-                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="w-6 h-6 rounded-md bg-stone-900/70 hover:bg-stone-900/90 text-white text-[9px] flex items-center justify-center transition-colors" title="Open original in new tab">
-                        <i class="fa-solid fa-up-right-from-square"></i>
-                    </a>
-                </div>
             </div>
         `;
     }
@@ -979,6 +971,54 @@ function renderMediaPanel(post, activeIdx = 0) {
         </div>
     `;
 }
+
+function buildPostUrl(cardId) {
+    return `https://bingoplus.com/community/Detail?id=${String(cardId ?? '').trim()}&type=Feed`;
+}
+
+window.wpCopyText = async (text, label = 'Copied', btnEl = null) => {
+    const value = String(text ?? '');
+    if (!value) return;
+
+    let copied = false;
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(value);
+            copied = true;
+        }
+    } catch (e) {}
+
+    if (!copied) {
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = value;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand('copy');
+            ta.remove();
+        } catch (e) {}
+    }
+
+    if (btnEl) {
+        const icon = btnEl.querySelector('i');
+        if (icon) {
+            const origClass = icon.className;
+            icon.className = 'fa-solid fa-check text-evergreen-600';
+            setTimeout(() => { icon.className = origClass; }, 1400);
+        }
+    }
+
+    if (window.showToast) {
+        window.showToast(copied ? `${label} copied!` : `Could not copy ${label}`, copied ? 'success' : 'error');
+    }
+};
+
+window.wpCopyPostUrl = (cardId, btnEl = null) => {
+    window.wpCopyText(buildPostUrl(cardId), 'Post URL', btnEl);
+};
 
 window.wpSelectCardMedia = (postId, idx) => {
     const post = wpState.posts.find(p => p.id === postId);
@@ -1082,16 +1122,39 @@ function renderExtraFieldsBlock(post) {
     `;
 }
 
+function renderPostTypeIcon(post) {
+    if (post.contentType === 'Video') {
+        return `<div class="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center justify-center shrink-0 shadow-xs" title="Video Post"><i class="fa-solid fa-video text-xs"></i></div>`;
+    }
+    if (post.contentType === 'Image') {
+        return `<div class="w-8 h-8 rounded-xl bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 flex items-center justify-center shrink-0 shadow-xs" title="Image Post"><i class="fa-solid fa-image text-xs"></i></div>`;
+    }
+    return `<div class="w-8 h-8 rounded-xl bg-cream-200 dark:bg-slate-700 text-gingerbread-700 dark:text-slate-200 border border-cream-300 dark:border-slate-600 flex items-center justify-center shrink-0 shadow-xs" title="Text Post"><i class="fa-solid fa-file-lines text-xs"></i></div>`;
+}
+
+function renderCopyPostUrlButton(post) {
+    const postUrl = buildPostUrl(post.cardId);
+    return `
+        <button type="button" data-wp-copy-url="true" onclick="window.wpCopyPostUrl('${esc(post.cardId)}', this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-900/30 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 text-[11px] font-fun font-bold transition-all" title="${esc(postUrl)}">
+            <i class="fa-solid fa-link text-[10px]"></i>
+            <span>Copy Post URL</span>
+        </button>
+    `;
+}
+
 function renderRoundFooterControls(post) {
+    const copyUrlBtn = renderCopyPostUrlButton(post);
+
     if (wpState.currentRound === 1) {
         const btnClass = post.eligible
             ? 'bg-evergreen-600 hover:bg-evergreen-700 text-white border-evergreen-600 shadow-sm'
             : 'bg-white dark:bg-slate-700 hover:bg-evergreen-50 dark:hover:bg-evergreen-900/30 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
         return `
             <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-1.5">
-                <span class="text-[10px] text-stone-400 dark:text-slate-400">
-                    ${post.inRound2 ? '<span class="text-evergreen-600 dark:text-evergreen-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>In Round 2</span>' : 'Round 1'}
-                </span>
+                <div class="flex items-center gap-1.5">
+                    ${copyUrlBtn}
+                    ${post.inRound2 ? '<span class="text-[10px] text-evergreen-600 dark:text-evergreen-400 font-semibold" title="Already in Round 2"><i class="fa-solid fa-circle-check"></i> R2</span>' : ''}
+                </div>
                 <button type="button" onclick="window.wpToggleEligible('${esc(post.id)}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-fun font-bold transition-all ${btnClass}">
                     <i class="fa-solid ${post.eligible ? 'fa-check-circle' : 'fa-circle-plus'}"></i>
                     <span>${post.eligible ? 'Eligible Selected' : 'Mark Eligible'}</span>
@@ -1126,7 +1189,10 @@ function renderRoundFooterControls(post) {
                         <span>${post.inRound3 ? 'In R3' : 'To R3'}</span>
                     </button>
                 </div>
-                <input type="text" value="${esc(post.judgeNote || '')}" onchange="window.wpSetNote('${esc(post.id)}', this.value)" placeholder="Optional judge note..." class="block w-full px-2.5 py-1 text-[11px] bg-cream-100/70 dark:bg-slate-900/60 border border-cream-200 dark:border-slate-700 rounded-lg text-stone-700 dark:text-slate-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
+                <div class="flex items-center gap-1.5">
+                    <input type="text" value="${esc(post.judgeNote || '')}" onchange="window.wpSetNote('${esc(post.id)}', this.value)" placeholder="Optional judge note..." class="block flex-1 min-w-0 px-2.5 py-1 text-[11px] bg-cream-100/70 dark:bg-slate-900/60 border border-cream-200 dark:border-slate-700 rounded-lg text-stone-700 dark:text-slate-200 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-peppermint-400">
+                    ${copyUrlBtn}
+                </div>
             </div>
         `;
     }
@@ -1137,14 +1203,17 @@ function renderRoundFooterControls(post) {
         : 'bg-white dark:bg-slate-700 hover:bg-amber-50 text-gingerbread-700 dark:text-slate-200 border-cream-300 dark:border-slate-600';
 
     return `
-        <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-1.5">
-            <div class="flex items-center gap-1.5 text-[11px] min-w-0">
-                <span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 shrink-0">
-                    <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>${post.judgeRating || 0}/5
-                </span>
-                ${post.judgeNote ? `<span class="text-stone-500 dark:text-slate-400 italic truncate" title="${esc(post.judgeNote)}">"${esc(post.judgeNote)}"</span>` : ''}
+        <div class="mt-2.5 pt-2.5 border-t border-cream-200 dark:border-slate-700 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 text-[11px] min-w-0">
+                    <span class="px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 shrink-0">
+                        <i class="fa-solid fa-star text-amber-500 mr-0.5"></i>${post.judgeRating || 0}/5
+                    </span>
+                    ${post.judgeNote ? `<span class="text-stone-500 dark:text-slate-400 italic truncate" title="${esc(post.judgeNote)}">"${esc(post.judgeNote)}"</span>` : ''}
+                </div>
+                ${copyUrlBtn}
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center justify-end gap-1.5">
                 ${post.isWinner ? `
                     <label class="inline-flex items-center gap-1 text-[11px] font-bold text-gingerbread-700 dark:text-amber-200">
                         <span>#</span>
@@ -1207,14 +1276,8 @@ function renderPostsGrid() {
             ? (wpState.currentRound === 3 ? 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-700/60' : 'border-evergreen-400 ring-1 ring-evergreen-200 dark:ring-evergreen-800/60')
             : 'border-cream-200 dark:border-slate-700';
 
-        const contentTypeBadge = post.contentType === 'Video'
-            ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300"><i class="fa-solid fa-video mr-0.5"></i>Video</span>'
-            : (post.contentType === 'Image'
-                ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300"><i class="fa-regular fa-image mr-0.5"></i>Image${post.mediaCount > 1 ? ` (${post.mediaCount})` : ''}</span>`
-                : `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cream-200 dark:bg-slate-700 text-gingerbread-700 dark:text-slate-300"><i class="fa-solid fa-align-left mr-0.5"></i>${esc(post.contentType)}</span>`);
-
         const rankRibbon = (wpState.currentRound === 3 && post.isWinner)
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs"><i class="fa-solid fa-trophy mr-0.5"></i>#${post.winnerRank || 1}</span>`
+            ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-fun font-bold bg-gradient-to-r from-peppermint-500 to-amber-500 text-white shadow-xs shrink-0"><i class="fa-solid fa-trophy mr-0.5"></i>#${post.winnerRank || 1}</span>`
             : '';
 
         // Show hashtags as plain text inline (no badge/pill containers); include any missing tags for sessions loaded before inline-hashtag update
@@ -1230,22 +1293,20 @@ function renderPostsGrid() {
                     <!-- LEFT 50%: Post Details Only -->
                     <div class="p-3 flex flex-col justify-between min-w-0 border-b sm:border-b-0 sm:border-r border-cream-200 dark:border-slate-700">
                         <div>
-                            <!-- Card Header: Creator + Type + Level -->
+                            <!-- Card Header: Post Type Icon + Content ID (quick copy) + Date Created | Content Level -->
                             <div class="flex items-start justify-between gap-1.5 pb-2 border-b border-cream-200/80 dark:border-slate-700">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-[11px] flex items-center justify-center shrink-0 shadow-xs">
-                                        ${esc(post.creator.charAt(0).toUpperCase())}
-                                    </div>
+                                    ${renderPostTypeIcon(post)}
                                     <div class="min-w-0">
-                                        <div class="flex items-center gap-1 flex-wrap">
-                                            <span class="font-fun font-bold text-xs text-gingerbread-700 dark:text-amber-100 truncate max-w-[130px]" title="${esc(post.creator)}">${esc(post.creator)}</span>
-                                            <span class="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
-                                            ${contentTypeBadge}
-                                            ${rankRibbon}
+                                        <div class="flex items-center gap-1">
+                                            <span class="font-mono font-bold text-[11px] text-gingerbread-700 dark:text-amber-100 truncate" title="${esc(post.cardId)}">${esc(post.cardId)}</span>
+                                            <button type="button" data-wp-copy-id="true" onclick="window.wpCopyText('${esc(post.cardId)}', 'Content ID', this)" class="w-5 h-5 rounded-md bg-cream-200/80 dark:bg-slate-700 hover:bg-peppermint-100 dark:hover:bg-peppermint-900/40 text-gingerbread-600 dark:text-amber-200 hover:text-peppermint-600 flex items-center justify-center shrink-0 transition-colors" title="Copy Content ID">
+                                                <i class="fa-regular fa-copy text-[10px]"></i>
+                                            </button>
                                         </div>
-                                        <div class="text-[9px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                                            <span class="font-mono truncate max-w-[140px]" title="${esc(post.cardId)}">${esc(post.cardId)}</span>
-                                            ${post.createdTime ? `<span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime)}</span>` : ''}
+                                        <div class="text-[9px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                                            <span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime || '-')}</span>
+                                            ${rankRibbon}
                                             ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
                                         </div>
                                     </div>
@@ -1253,10 +1314,14 @@ function renderPostsGrid() {
                                 ${renderLevelBadge(post.contentLevel)}
                             </div>
 
-                            <!-- Inline Full Title & Content (hashtags shown as plain text, no containers) -->
-                            <div class="mt-2 space-y-1.5">
+                            <!-- Post Title, Creator (User Type) under Title, and Full Caption (plain hashtags) -->
+                            <div class="mt-2 space-y-1">
                                 ${post.title ? `<h5 class="text-xs font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line break-words">${esc(post.title)}</h5>` : ''}
-                                ${displayContent ? `<p class="text-[11px] text-stone-700 dark:text-slate-300 whitespace-pre-line break-words leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-2.5 border border-cream-200/70 dark:border-slate-700/80 max-h-40 overflow-y-auto">${esc(displayContent)}</p>` : ''}
+                                <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+                                    <span class="font-semibold text-gingerbread-700 dark:text-amber-200 truncate max-w-[165px]" title="${esc(post.creator)}">${esc(post.creator)}</span>
+                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
+                                </div>
+                                ${displayContent ? `<p class="text-[11px] text-stone-700 dark:text-slate-300 whitespace-pre-line break-words leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-2.5 border border-cream-200/70 dark:border-slate-700/80 max-h-40 overflow-y-auto mt-1.5">${esc(displayContent)}</p>` : ''}
                             </div>
 
                             <!-- Embedded Shared Post Links -->
@@ -1569,6 +1634,7 @@ function postToExportRow(p, campaignLabel, extra = {}) {
         ...extra,
         'Campaign / Event': campaignLabel,
         'Post ID': p.cardId,
+        'Post URL': buildPostUrl(p.cardId),
         'Created By': p.creator,
         'User Type': p.creatorType,
         'Title': p.title,
