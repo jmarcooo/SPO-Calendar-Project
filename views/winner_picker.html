@@ -11,7 +11,7 @@
                     </span>
                 </h3>
                 <p class="mt-1 text-xs sm:text-sm text-stone-500 dark:text-slate-400">
-                    Upload campaign posts, inspect inline images &amp; videos without opening 1-by-1, screen eligible entries (Round 1), rate finalists (Round 2), and pick top winners (Round 3). Saved locally across refreshes &mdash; cleared automatically on export.
+                    Upload campaign posts, inspect inline images &amp; videos without opening 1-by-1, screen eligible entries (Round 1), distribute prizes (Round 2), and finalize top winners (Round 3). Saved locally across refreshes &mdash; cleared automatically on export.
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -46,8 +46,8 @@
             <div class="flex items-center gap-3 min-w-0">
                 <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 font-fun font-bold text-sm flex items-center justify-center shrink-0">2</span>
                 <div class="min-w-0">
-                    <p class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">Round 2: Rate Finalists</p>
-                    <p class="text-[11px] text-stone-500 dark:text-slate-400 truncate">Score &amp; shortlist for Round 3</p>
+                    <p class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">Round 2: Prize Distribution</p>
+                    <p class="text-[11px] text-stone-500 dark:text-slate-400 truncate">Allocate prizes &amp; review entries</p>
                 </div>
             </div>
             <div class="text-right shrink-0">
@@ -96,12 +96,12 @@
             </div>
         </div>
 
-        <!-- Sticky Filter, Search & Round 2 Prize Budget Bar -->
+        <!-- Sticky Filter, Search & Round 2 Prize Distribution Bar -->
         <div id="wp-sticky-toolbar" class="sticky -top-4 sm:-top-6 z-20 bg-cream-50/95 dark:bg-slate-800/95 backdrop-blur-md rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 p-3.5 space-y-2.5">
-            <!-- Round 2 Budget Setter & Live Allocation Tracker (visible only in Round 2) -->
-            <div id="wp-r2-budget-bar" class="hidden pb-2.5 border-b border-cream-200 dark:border-slate-700">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex flex-wrap items-center gap-3">
+            <!-- Round 2 Budget Setter, Live Allocation Tracker & Winning Actions (visible only in Round 2) -->
+            <div id="wp-r2-budget-bar" class="hidden pb-2.5 border-b border-cream-200 dark:border-slate-700 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
                         <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/70 rounded-xl px-3 py-1.5 shadow-2xs">
                             <span class="text-[11px] font-fun font-bold text-gingerbread-700 dark:text-amber-200 uppercase tracking-wide">
                                 <i class="fa-solid fa-wallet text-amber-500 mr-1"></i>Total Budget (₱)
@@ -111,13 +111,13 @@
 
                         <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 dark:bg-sky-900/30 border border-sky-200 dark:border-sky-800">
                             <span class="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-300">Allocated</span>
-                            <span id="wp-budget-allocated" class="text-sm font-fun font-extrabold text-sky-800 dark:text-sky-200">₱0.00</span>
+                            <span id="wp-budget-allocated" class="text-sm font-fun font-extrabold text-sky-800 dark:text-sky-200">₱0</span>
                             <span id="wp-budget-allocated-users" class="text-[10px] font-semibold text-sky-600/80 dark:text-sky-300/80">(0 users)</span>
                         </div>
 
                         <div id="wp-budget-remaining-box" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-evergreen-50 dark:bg-evergreen-900/30 border border-evergreen-200 dark:border-evergreen-800">
                             <span class="text-[10px] font-bold uppercase opacity-80">Remaining</span>
-                            <span id="wp-budget-remaining" class="text-sm font-fun font-extrabold">₱0.00</span>
+                            <span id="wp-budget-remaining" class="text-sm font-fun font-extrabold">₱0</span>
                         </div>
                     </div>
 
@@ -127,6 +127,43 @@
                         </div>
                         <span id="wp-budget-pct" class="text-[11px] font-fun font-bold text-gingerbread-600 dark:text-amber-200 shrink-0">0%</span>
                     </div>
+                </div>
+
+                <!-- Multiple Winning Actions / Bulk Prize Distribution Bar -->
+                <div class="flex flex-wrap items-center gap-2 bg-cream-100/90 dark:bg-slate-900/70 border border-cream-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                    <span class="text-[11px] font-fun font-bold text-gingerbread-700 dark:text-amber-200 flex items-center gap-1 shrink-0">
+                        <i class="fa-solid fa-gift text-peppermint-500"></i>
+                        <span>Winning Action:</span>
+                    </span>
+
+                    <span id="wp-bulk-target-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
+                        All Filtered
+                    </span>
+
+                    <select id="wp-bulk-prize-mode" onchange="window.wpUpdateBulkPrizePreview()" class="text-xs bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg py-1 pl-2.5 pr-7 text-stone-700 dark:text-slate-200 font-semibold focus:ring-peppermint-400 cursor-pointer">
+                        <option value="fixed_per_user">Set Fixed ₱ per User (e.g. ₱200 each)</option>
+                        <option value="per_entry">Set ₱ per Eligible Entry (e.g. ₱100 / entry)</option>
+                        <option value="split_evenly_users">Split Amount Evenly (by Users)</option>
+                        <option value="split_by_entries">Split Amount by Eligible Entries</option>
+                        <option value="add_per_user">Add +₱ Bonus per User</option>
+                        <option value="add_per_entry">Add +₱ Bonus per Entry</option>
+                        <option value="clear">Clear Prizes (Set ₱0)</option>
+                    </select>
+
+                    <div id="wp-bulk-amount-wrap" class="flex items-center gap-1 bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg px-2 py-0.5">
+                        <span class="text-xs font-bold text-evergreen-700 dark:text-evergreen-400">₱</span>
+                        <input type="number" id="wp-bulk-prize-amount" min="0" step="any" placeholder="200" oninput="window.wpUpdateBulkPrizePreview()" class="w-24 py-0.5 px-1 text-xs font-fun font-bold text-right bg-transparent border-0 focus:ring-0 text-gingerbread-700 dark:text-white placeholder-stone-400">
+                        <button type="button" onclick="window.wpFillRemainingBudget()" class="px-1.5 py-0.5 rounded bg-evergreen-100 dark:bg-evergreen-900/50 hover:bg-evergreen-200 text-evergreen-800 dark:text-evergreen-300 text-[10px] font-bold transition-colors shrink-0" title="Fill with current remaining budget">
+                            Use Rem.
+                        </button>
+                    </div>
+
+                    <button type="button" onclick="window.wpApplyBulkPrizeAction()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 text-white font-fun font-bold text-xs shadow-xs transition-all transform active:scale-95">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                        <span>Apply</span>
+                    </button>
+
+                    <span id="wp-bulk-prize-preview" class="text-[11px] font-medium text-stone-500 dark:text-slate-400 ml-auto"></span>
                 </div>
             </div>
 
