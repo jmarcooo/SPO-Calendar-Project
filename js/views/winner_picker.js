@@ -9,7 +9,8 @@ let wpPerPage = 24;
 let wpShowAll = false;
 let wpMinStarThreshold = 4;
 let wpTopN = 5;
-let wpActiveHlsInstances = [];
+const wpActiveHlsMap = new Map();
+const wpCardMediaIndex = new Map();
 let wpLightboxGallery = [];
 let wpLightboxIndex = 0;
 
@@ -98,6 +99,7 @@ async function saveLocalState() {
 
 async function clearLocalState() {
     destroyAllHlsInstances();
+    wpCardMediaIndex.clear();
     wpState = createEmptyState();
     wpPage = 1;
     wpShowAll = false;
@@ -118,15 +120,33 @@ async function clearLocalState() {
 
 // --- HLS Video Player Lifecycle ---
 function destroyAllHlsInstances() {
-    wpActiveHlsInstances.forEach(hls => {
+    wpActiveHlsMap.forEach(hls => {
         try { hls.destroy(); } catch (e) {}
     });
-    wpActiveHlsInstances = [];
+    wpActiveHlsMap.clear();
 }
 
-function initInlineHlsVideos() {
-    destroyAllHlsInstances();
-    const videos = document.querySelectorAll('#wp-posts-grid video[data-hls-src]');
+function destroyHlsIn(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('video[data-hls-src]').forEach(video => {
+        const hls = wpActiveHlsMap.get(video);
+        if (hls) {
+            try { hls.destroy(); } catch (e) {}
+            wpActiveHlsMap.delete(video);
+        }
+    });
+}
+
+function initInlineHlsVideos(rootEl = null) {
+    if (!rootEl) {
+        destroyAllHlsInstances();
+    } else {
+        destroyHlsIn(rootEl);
+    }
+    const scope = rootEl || document.getElementById('wp-posts-grid');
+    if (!scope) return;
+
+    const videos = scope.querySelectorAll('video[data-hls-src]');
     videos.forEach(video => {
         const src = video.getAttribute('data-hls-src');
         if (!src) return;
@@ -146,7 +166,7 @@ function initInlineHlsVideos() {
             };
             video.addEventListener('play', triggerLoad, { once: true });
             video.addEventListener('mouseenter', triggerLoad, { once: true });
-            wpActiveHlsInstances.push(hls);
+            wpActiveHlsMap.set(video, hls);
         } else if (video.canPlayType('application/vnd.apple.mpegurl') || !isHls) {
             video.src = src;
         }
@@ -504,6 +524,7 @@ window.wpHandleFileUpload = (event) => {
                 return;
             }
 
+            wpCardMediaIndex.clear();
             wpState.fileName = file.name;
             wpState.uploadedAt = new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             wpState.currentRound = 1;
@@ -821,71 +842,157 @@ function renderRoundActionBar() {
 }
 
 // --- Inline Media & Metadata Renderers ---
-function renderMediaBlock(post) {
-    if (!post.media || post.media.length === 0) return '';
+function domSafeId(id) {
+    return String(id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+}
 
-    const images = post.media.filter(m => m.type === 'image');
-    const videos = post.media.filter(m => m.type === 'video');
-    const links = post.media.filter(m => m.type === 'link');
-
-    let html = '<div class="space-y-2 mt-2.5">';
-
-    if (images.length > 0) {
-        const gridCols = images.length === 1 ? 'grid-cols-1' : (images.length === 2 ? 'grid-cols-2' : 'grid-cols-3');
-        const imgHeight = images.length === 1 ? 'h-56' : 'h-40';
-        html += `<div class="grid ${gridCols} gap-2">`;
-        images.forEach((img, idx) => {
-            html += `
-                <div class="relative rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-cream-100 dark:bg-slate-900 group">
-                    <img src="${esc(img.url)}" alt="Post media ${idx + 1}" loading="lazy" referrerpolicy="no-referrer" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${idx})" class="w-full ${imgHeight} object-cover cursor-zoom-in hover:scale-[1.02] transition-transform" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                    <a href="${esc(img.url)}" target="_blank" rel="noopener" class="hidden p-3 text-xs text-peppermint-600 hover:underline flex items-center justify-center gap-1.5 ${imgHeight}">
-                        <i class="fa-regular fa-image"></i> Open Image ${idx + 1} <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
-                    </a>
-                    ${images.length > 1 ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-stone-900/70 text-white text-[10px] font-bold pointer-events-none">${idx + 1}/${images.length}</span>` : ''}
-                </div>
-            `;
-        });
-        html += '</div>';
-    }
-
-    if (videos.length > 0) {
-        html += '<div class="space-y-2">';
-        videos.forEach((vid, idx) => {
-            const isM3u8 = /\.m3u8(\?|#|$)/i.test(vid.url);
-            html += `
-                <div class="rounded-xl overflow-hidden border border-purple-200 dark:border-purple-800/60 bg-stone-950">
-                    <video controls playsinline preload="metadata" data-hls-src="${esc(vid.url)}" class="w-full max-h-64 object-contain bg-black"></video>
-                    <div class="px-3 py-1.5 bg-purple-50 dark:bg-slate-900 flex items-center justify-between text-[11px] border-t border-purple-100 dark:border-slate-700">
-                        <span class="text-purple-700 dark:text-purple-300 font-semibold truncate">
-                            <i class="fa-solid fa-video mr-1"></i>Video ${videos.length > 1 ? `#${idx + 1}` : ''}${isM3u8 ? ' (HLS Stream)' : ''}
-                        </span>
-                        <a href="${esc(vid.url)}" target="_blank" rel="noopener" class="text-peppermint-600 dark:text-peppermint-400 hover:underline font-semibold shrink-0 ml-2">
-                            Open URL <i class="fa-solid fa-up-right-from-square text-[9px]"></i>
-                        </a>
-                    </div>
-                </div>
-            `;
-        });
-        html += '</div>';
-    }
-
-    if (links.length > 0) {
-        html += '<div class="flex flex-wrap gap-1.5">';
-        links.forEach((lnk, i) => {
-            html += `
+function renderLinksBlock(post) {
+    const links = (post.media || []).filter(m => m.type === 'link');
+    if (links.length === 0) return '';
+    return `
+        <div class="mt-2.5 flex flex-wrap gap-1.5">
+            ${links.map((lnk, i) => `
                 <a href="${esc(lnk.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 transition-colors max-w-full truncate">
                     <i class="fa-solid fa-link text-[10px] shrink-0"></i>
                     <span class="truncate">Shared Post Link${links.length > 1 ? ` #${i + 1}` : ''}</span>
                     <i class="fa-solid fa-up-right-from-square text-[9px] shrink-0"></i>
                 </a>
-            `;
-        });
-        html += '</div>';
+            `).join('')}
+        </div>
+    `;
+}
+
+function renderMediaPanel(post, activeIdx = 0) {
+    const visualMedia = (post.media || []).filter(m => m.type === 'image' || m.type === 'video');
+    const images = visualMedia.filter(m => m.type === 'image');
+
+    if (visualMedia.length === 0) {
+        return `
+            <div class="h-full min-h-[200px] rounded-xl border-2 border-dashed border-cream-300/80 dark:border-slate-700 bg-cream-50/70 dark:bg-slate-900/50 flex flex-col items-center justify-center p-6 text-center text-stone-400 dark:text-slate-500">
+                <div class="w-11 h-11 rounded-2xl bg-cream-200/70 dark:bg-slate-800 flex items-center justify-center text-gingerbread-400 dark:text-slate-500 mb-2">
+                    <i class="fa-solid fa-align-left text-lg"></i>
+                </div>
+                <p class="font-fun font-bold text-xs text-gingerbread-600/80 dark:text-slate-400">Text Only Post</p>
+                <p class="text-[11px] mt-0.5">No attached image or video</p>
+            </div>
+        `;
     }
 
-    html += '</div>';
-    return html;
+    const safeIdx = Math.max(0, Math.min(activeIdx, visualMedia.length - 1));
+    const current = visualMedia[safeIdx];
+    const hasMultiple = visualMedia.length > 1;
+    const prevIdx = (safeIdx - 1 + visualMedia.length) % visualMedia.length;
+    const nextIdx = (safeIdx + 1) % visualMedia.length;
+
+    let mainStageHtml = '';
+    if (current.type === 'video') {
+        const isM3u8 = /\.m3u8(\?|#|$)/i.test(current.url);
+        mainStageHtml = `
+            <div class="w-full h-[340px] sm:h-[380px] rounded-xl overflow-hidden border border-purple-200 dark:border-purple-800/60 bg-stone-950 flex flex-col relative">
+                <div class="flex-1 min-h-0 flex items-center justify-center bg-black relative">
+                    <video controls playsinline preload="metadata" data-hls-src="${esc(current.url)}" class="w-full h-full object-contain bg-black"></video>
+                    ${hasMultiple ? `
+                        <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-stone-900/75 text-white text-[10px] font-bold pointer-events-none">${safeIdx + 1} / ${visualMedia.length}</span>
+                    ` : ''}
+                </div>
+                <div class="px-3 py-1.5 bg-purple-50 dark:bg-slate-900 flex items-center justify-between text-[11px] border-t border-purple-100 dark:border-slate-700 shrink-0">
+                    <span class="text-purple-700 dark:text-purple-300 font-semibold truncate">
+                        <i class="fa-solid fa-video mr-1"></i>Video${isM3u8 ? ' (HLS Stream)' : ''}
+                    </span>
+                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="text-peppermint-600 dark:text-peppermint-400 hover:underline font-semibold shrink-0 ml-2">
+                        Open URL <i class="fa-solid fa-up-right-from-square text-[9px]"></i>
+                    </a>
+                </div>
+            </div>
+        `;
+    } else {
+        const imgGalleryIdx = Math.max(0, images.indexOf(current));
+        mainStageHtml = `
+            <div class="w-full h-[340px] sm:h-[380px] rounded-xl overflow-hidden border border-cream-200 dark:border-slate-700 bg-white dark:bg-slate-950 flex items-center justify-center relative group">
+                <img src="${esc(current.url)}" alt="Post media ${safeIdx + 1}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-contain p-1.5 select-none" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                <a href="${esc(current.url)}" target="_blank" rel="noopener" class="hidden p-4 text-xs text-peppermint-600 dark:text-peppermint-400 hover:underline flex flex-col items-center justify-center gap-1.5 text-center">
+                    <i class="fa-regular fa-image text-2xl opacity-70"></i>
+                    <span class="font-semibold">Open Image ${safeIdx + 1} <i class="fa-solid fa-up-right-from-square text-[10px]"></i></span>
+                </a>
+                ${hasMultiple ? `
+                    <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-stone-900/75 text-white text-[10px] font-bold pointer-events-none shadow-xs">${safeIdx + 1} / ${visualMedia.length}</span>
+                    <button type="button" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${prevIdx})" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-cream-50/90 dark:bg-slate-800/90 text-gingerbread-700 dark:text-amber-200 hover:bg-white shadow-md border border-cream-200 dark:border-slate-600 flex items-center justify-center transition-opacity" title="Previous media">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${nextIdx})" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-cream-50/90 dark:bg-slate-800/90 text-gingerbread-700 dark:text-amber-200 hover:bg-white shadow-md border border-cream-200 dark:border-slate-600 flex items-center justify-center transition-opacity" title="Next media">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                ` : ''}
+                <div class="absolute top-2 right-2 flex items-center gap-1">
+                    <button type="button" onclick="window.wpOpenPostGallery('${esc(post.id)}', ${imgGalleryIdx})" class="px-2 py-1 rounded-lg bg-stone-900/70 hover:bg-stone-900/90 text-white text-[10px] font-semibold flex items-center gap-1 transition-colors" title="View fullscreen">
+                        <i class="fa-solid fa-expand text-[10px]"></i>
+                    </button>
+                    <a href="${esc(current.url)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-stone-900/70 hover:bg-stone-900/90 text-white text-[10px] font-semibold flex items-center gap-1 transition-colors" title="Open original in new tab">
+                        <i class="fa-solid fa-up-right-from-square text-[10px]"></i>
+                    </a>
+                </div>
+            </div>
+        `;
+    }
+
+    if (!hasMultiple) {
+        return `<div class="w-full">${mainStageHtml}</div>`;
+    }
+
+    // Facebook-style side media thumbnails strip
+    const sideThumbsHtml = visualMedia.map((item, idx) => {
+        const isActive = idx === safeIdx;
+        const activeRing = isActive
+            ? 'border-peppermint-500 ring-2 ring-peppermint-400/70 opacity-100 shadow-sm'
+            : 'border-cream-300 dark:border-slate-600 opacity-75 hover:opacity-100 hover:border-peppermint-300';
+
+        if (item.type === 'video') {
+            return `
+                <button type="button" data-wp-thumb-idx="${idx}" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${idx})" class="relative shrink-0 w-20 sm:w-full h-20 sm:flex-1 sm:min-h-[82px] sm:max-h-[120px] rounded-xl overflow-hidden border-2 bg-stone-900 text-white flex flex-col items-center justify-center gap-1 transition-all ${activeRing}" title="Show video #${idx + 1}">
+                    <i class="fa-solid fa-circle-play text-xl text-purple-300"></i>
+                    <span class="text-[10px] font-bold">Video ${idx + 1}</span>
+                </button>
+            `;
+        }
+
+        return `
+            <button type="button" data-wp-thumb-idx="${idx}" onclick="window.wpSelectCardMedia('${esc(post.id)}', ${idx})" class="relative shrink-0 w-20 sm:w-full h-20 sm:flex-1 sm:min-h-[82px] sm:max-h-[120px] rounded-xl overflow-hidden border-2 bg-white dark:bg-slate-950 flex items-center justify-center transition-all ${activeRing}" title="Show image #${idx + 1}">
+                <img src="${esc(item.url)}" alt="Thumb ${idx + 1}" loading="lazy" referrerpolicy="no-referrer" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                <span class="hidden text-[10px] font-bold text-gingerbread-600 dark:text-slate-300 flex flex-col items-center gap-0.5 px-1">
+                    <i class="fa-regular fa-image text-sm"></i>
+                    <span>Img ${idx + 1}</span>
+                </span>
+                <span class="absolute bottom-1 right-1 px-1.5 py-0.2 rounded bg-stone-900/75 text-white text-[9px] font-bold pointer-events-none">${idx + 1}</span>
+            </button>
+        `;
+    }).join('');
+
+    return `
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch w-full">
+            <div class="flex-1 min-w-0">
+                ${mainStageHtml}
+            </div>
+            <div class="sm:w-24 shrink-0 flex sm:flex-col gap-2 overflow-x-auto sm:overflow-y-auto sm:h-[380px] py-0.5 sm:py-0" data-wp-side-strip="true">
+                ${sideThumbsHtml}
+            </div>
+        </div>
+    `;
 }
+
+window.wpSelectCardMedia = (postId, idx) => {
+    const post = wpState.posts.find(p => p.id === postId);
+    if (!post) return;
+    const visualMedia = (post.media || []).filter(m => m.type === 'image' || m.type === 'video');
+    if (visualMedia.length === 0) return;
+    const safeIdx = Math.max(0, Math.min(Number(idx) || 0, visualMedia.length - 1));
+    wpCardMediaIndex.set(postId, safeIdx);
+
+    const pane = document.getElementById(`wp-media-pane-${domSafeId(postId)}`);
+    if (!pane) return;
+    destroyHlsIn(pane);
+    pane.innerHTML = renderMediaPanel(post, safeIdx);
+    initInlineHlsVideos(pane);
+};
 
 function renderMetadataOrMetricsBlock(post) {
     if (wpState.hasEngagementMetrics) {
@@ -1114,49 +1221,61 @@ function renderPostsGrid() {
             ? `<div class="flex flex-wrap gap-1 mt-1.5">${post.hashtags.map(h => `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-peppermint-50 dark:bg-peppermint-900/30 text-peppermint-700 dark:text-peppermint-300 border border-peppermint-200/70 dark:border-peppermint-800/50">#${esc(h)}</span>`).join('')}</div>`
             : '';
 
+        const activeMediaIdx = wpCardMediaIndex.get(post.id) || 0;
+
         return `
-            <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} p-4 flex flex-col justify-between transition-all">
-                <div>
-                    <!-- Card Header: Creator + Type + Level -->
-                    <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-cream-200/80 dark:border-slate-700">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
-                                ${esc(post.creator.charAt(0).toUpperCase())}
-                            </div>
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">${esc(post.creator)}</span>
-                                    <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
-                                    ${contentTypeBadge}
-                                    ${rankRibbon}
+            <article class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border ${cardBorder} overflow-hidden transition-all">
+                <div class="grid grid-cols-1 lg:grid-cols-2">
+                    <!-- LEFT 50%: Post Details Only -->
+                    <div class="p-4 sm:p-5 flex flex-col justify-between min-w-0 border-b lg:border-b-0 lg:border-r border-cream-200 dark:border-slate-700">
+                        <div>
+                            <!-- Card Header: Creator + Type + Level -->
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-cream-200/80 dark:border-slate-700">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                                        ${esc(post.creator.charAt(0).toUpperCase())}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate">${esc(post.creator)}</span>
+                                            <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200">${esc(post.creatorType)}</span>
+                                            ${contentTypeBadge}
+                                            ${rankRibbon}
+                                        </div>
+                                        <div class="text-[10px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
+                                            <span>ID: <span class="font-mono">${esc(post.cardId)}</span></span>
+                                            ${post.createdTime ? `<span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime)}</span>` : ''}
+                                            ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="text-[10px] text-stone-400 dark:text-slate-400 flex flex-wrap items-center gap-2 mt-0.5">
-                                    <span>ID: <span class="font-mono">${esc(post.cardId)}</span></span>
-                                    ${post.createdTime ? `<span><i class="fa-regular fa-clock mr-0.5"></i>${esc(post.createdTime)}</span>` : ''}
-                                    ${post.gameName ? `<span class="text-peppermint-600 dark:text-peppermint-400 font-semibold"><i class="fa-solid fa-gamepad mr-0.5"></i>${esc(post.gameName)}</span>` : ''}
-                                </div>
+                                ${renderLevelBadge(post.contentLevel)}
                             </div>
+
+                            <!-- Inline Full Title, Caption & Hashtags -->
+                            <div class="mt-3 space-y-2">
+                                ${post.title ? `<h5 class="text-sm font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line">${esc(post.title)}</h5>` : ''}
+                                ${post.content ? `<p class="text-xs text-stone-700 dark:text-slate-300 whitespace-pre-line leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-3 border border-cream-200/70 dark:border-slate-700/80 max-h-56 overflow-y-auto">${esc(post.content)}</p>` : ''}
+                                ${hashtagsHtml}
+                            </div>
+
+                            <!-- Embedded Shared Post Links -->
+                            ${renderLinksBlock(post)}
+
+                            <!-- Audit Metadata or Engagement Metrics Strip -->
+                            ${renderMetadataOrMetricsBlock(post)}
+
+                            ${renderExtraFieldsBlock(post)}
                         </div>
-                        ${renderLevelBadge(post.contentLevel)}
+
+                        ${renderRoundFooterControls(post)}
                     </div>
 
-                    <!-- Inline Full Title & Content -->
-                    <div class="mt-2.5 space-y-1.5">
-                        ${post.title ? `<h5 class="text-sm font-bold text-stone-800 dark:text-white leading-snug whitespace-pre-line">${esc(post.title)}</h5>` : ''}
-                        ${post.content ? `<p class="text-xs text-stone-700 dark:text-slate-300 whitespace-pre-line leading-relaxed bg-white/80 dark:bg-slate-900/50 rounded-xl p-3 border border-cream-200/70 dark:border-slate-700/80 max-h-48 overflow-y-auto">${esc(post.content)}</p>` : ''}
-                        ${hashtagsHtml}
+                    <!-- RIGHT 50%: Media Viewer Container (1 Main + Facebook-style Side Strip) -->
+                    <div id="wp-media-pane-${domSafeId(post.id)}" class="p-3 sm:p-4 bg-cream-100/60 dark:bg-slate-900/40 flex items-center justify-center min-w-0">
+                        ${renderMediaPanel(post, activeMediaIdx)}
                     </div>
-
-                    <!-- Inline Media Previews (.webp gallery, .m3u8 HLS video player, share links) -->
-                    ${renderMediaBlock(post)}
-
-                    <!-- Audit Metadata or Engagement Metrics Strip -->
-                    ${renderMetadataOrMetricsBlock(post)}
-
-                    ${renderExtraFieldsBlock(post)}
                 </div>
-
-                ${renderRoundFooterControls(post)}
             </article>
         `;
     }).join('');
