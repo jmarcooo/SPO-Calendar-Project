@@ -2994,8 +2994,56 @@ window.moveEventTooltip = (e) => {
             const weekStartMs = startOfWeek.getTime();
             const weekEndMs = weekStartMs + (7 * 24 * 60 * 60 * 1000);
 
+            const buildDragonTailSvg = (palette) => {
+                const { bodyTop, bodyDark, accent, belly, stroke } = palette;
+                return `<svg class="shrink-0 h-[34px] w-[22px] -mr-[1px]" viewBox="0 0 22 34" fill="none" aria-hidden="true">
+                    <path d="M12 10 C8 7, 3 9, 1 14 C5 13, 6 15, 3 18 C6 18, 7 20, 4 24 C8 23, 11 21, 13 18 Z" fill="${accent}" stroke="${stroke}" stroke-width="0.6"/>
+                    <path d="M14 6 C16 2, 19 2, 21 6" fill="${accent}" stroke="${stroke}" stroke-width="0.6"/>
+                    <path d="M22 6 C15 6, 10 10, 7 16 C9 22, 14 27, 22 28 Z" fill="${bodyTop}"/>
+                    <path d="M22 18 C15 18, 10 18, 7 16 C9 22, 14 27, 22 28 Z" fill="${bodyDark}" fill-opacity="0.55"/>
+                    <path d="M22 28 C16 27.5, 11.5 24, 9 20 C11 25, 15.5 31.2, 22 32 Z" fill="${belly}"/>
+                    <path d="M13 14 A4 4 0 0 1 19 14 M15 21 A4 4 0 0 1 21 21" stroke="#FDE68A" stroke-opacity="0.4" stroke-width="1"/>
+                </svg>`;
+            };
+
+            const buildDragonHeadSvg = (palette) => {
+                const { bodyTop, bodyMid, bodyDark, accent, belly, stroke } = palette;
+                return `<svg class="shrink-0 h-[34px] w-[38px] -ml-[1px]" viewBox="0 0 38 34" fill="none" aria-hidden="true">
+                    <!-- Swept golden antlers / horns -->
+                    <path d="M9 9 C5 3, 2 2, 0.5 3.5 C3 5, 5 7, 6.5 10 Z" fill="${accent}" stroke="${stroke}" stroke-width="0.55"/>
+                    <path d="M13 8 C11 2, 14 0.5, 18 2.5 C15.5 3.5, 14.5 5.5, 15 8 Z" fill="${accent}" stroke="${stroke}" stroke-width="0.55"/>
+                    <!-- Flaming golden mane behind neck -->
+                    <path d="M0 5 C3 2, 6 2, 9 6 C6 9, 6 13, 8 17 C5 20, 5 24, 8 28 L0 31 Z" fill="${accent}"/>
+                    <!-- Neck joining body -->
+                    <path d="M0 6 H11 V28 H0 Z" fill="${bodyMid}"/>
+                    <path d="M0 28 H10 C12 28, 13 31, 10 32 H0 Z" fill="${belly}"/>
+                    <!-- Sculpted dragon head & upper snout -->
+                    <path d="M7 9 C10 5, 17 5, 22 9 L30 11 C33.5 11.8, 34.5 15.5, 32 18.2 C30.5 19.8, 28 20.5, 25 20.2 L19 20 C16 21, 12 21, 8 20 Z" fill="${bodyTop}" stroke="${bodyDark}" stroke-width="0.6"/>
+                    <!-- Curled nose ridge -->
+                    <path d="M29 12.2 C31.5 11.5, 32.8 13.5, 31.2 15.2" stroke="${accent}" stroke-width="1.2" stroke-linecap="round"/>
+                    <!-- Open mouth & fiery interior -->
+                    <path d="M17 19.8 L30 19.6 C29 24.2, 24.5 26.8, 19 26.8 C15 26.8, 12 25.5, 9 24.5 L9 20 Z" fill="${bodyDark}"/>
+                    <!-- Lower jaw & golden beard -->
+                    <path d="M10 24.5 C14 26.2, 20 27.2, 26.5 25.8 C27.8 25.5, 28.5 27.2, 26.5 28.5 C22 30.8, 14 30.8, 9 28 Z" fill="${bodyMid}"/>
+                    <path d="M12 28.5 C14 32, 18 33.2, 22 32 C19.5 31.2, 18 29.8, 17.5 28.5 Z" fill="${accent}"/>
+                    <!-- White fangs -->
+                    <path d="M25.5 19.8 L27 22.8 L28.4 19.8 Z" fill="#FFFDF5"/>
+                    <path d="M21 20 L22 22.2 L23 20 Z" fill="#FFFDF5"/>
+                    <!-- Expressive golden eye & brow -->
+                    <path d="M12.5 10.5 C15 8.8, 18.5 9.2, 20.5 11.2" stroke="${accent}" stroke-width="1.4" stroke-linecap="round"/>
+                    <ellipse cx="16.2" cy="13.8" rx="3" ry="2.3" fill="#FFF4B8"/>
+                    <circle cx="17" cy="13.8" r="1.3" fill="#3B0808"/>
+                    <circle cx="17.5" cy="13.2" r="0.45" fill="#FFFFFF"/>
+                    <!-- Flowing golden whisker -->
+                    <path d="M28.5 17.5 C33.5 17.5, 36.5 22.5, 33 27.5 C31.5 29.5, 29 29.5, 28.2 28.2" stroke="${accent}" stroke-width="1.35" stroke-linecap="round" fill="none"/>
+                    <!-- Tiny golden Dragon Pearl glint -->
+                    <circle cx="35.6" cy="12" r="1.7" fill="#FFF3B0"/>
+                    <circle cx="35.6" cy="12" r="2.8" stroke="#FDE68A" stroke-opacity="0.45" stroke-width="0.7"/>
+                </svg>`;
+            };
+
             slots.forEach(slot => {
-                html += `<div class="flex border-b border-cream-200/70 dark:border-slate-700 hover:bg-cream-100/70 dark:hover:bg-slate-800 transition-colors relative group h-10">
+                html += `<div class="flex border-b border-cream-200/70 dark:border-slate-700 hover:bg-cream-100/70 dark:hover:bg-slate-800 transition-colors relative group h-11">
                     <div class="w-32 shrink-0 border-r border-cream-200 dark:border-slate-700 p-2 text-xs font-medium text-gingerbread-700 dark:text-slate-300 bg-cream-50 dark:bg-slate-800 sticky left-0 z-10 flex items-center justify-center">
                         <span class="text-sm font-bold font-fun text-gingerbread-700 dark:text-amber-100">${slot.id}</span>
                     </div>
@@ -3037,25 +3085,57 @@ window.moveEventTooltip = (e) => {
 
                     const durationH = Math.round((eMs - sMs) / (60 * 60 * 1000));
 
-                    let baseColorClass = 'bg-sky-100 text-sky-800 border border-sky-200 hover:ring-sky-400 dark:bg-sky-900/50 dark:text-sky-200 dark:border-sky-700';
-                    if (req.category === 'PGC' || req.category === 'Content Writer') {
-                        baseColorClass = 'bg-evergreen-100 text-evergreen-800 border border-evergreen-200 hover:ring-evergreen-400 dark:bg-evergreen-900/50 dark:text-evergreen-200 dark:border-evergreen-700';
+                    let dragonBodyClass = 'dragon-body-crimson';
+                    let palette = {
+                        bodyTop: '#C62626',
+                        bodyMid: '#A61B1B',
+                        bodyDark: '#7C1010',
+                        accent: '#F5C656',
+                        belly: '#EAB748',
+                        stroke: '#9A5B10'
+                    };
+                    if (req.status === 'Under Review') {
+                        dragonBodyClass = 'dragon-body-gold';
+                        palette = {
+                            bodyTop: '#D98A1E',
+                            bodyMid: '#B46910',
+                            bodyDark: '#7E4206',
+                            accent: '#C62626',
+                            belly: '#9A1717',
+                            stroke: '#650E0E'
+                        };
                     } else if (req.category === 'UGC' || req.category === 'Perya Host') {
-                        baseColorClass = 'bg-rose-100 text-rose-800 border border-rose-200 hover:ring-peppermint-400 dark:bg-rose-900/50 dark:text-rose-200 dark:border-rose-700';
-                    } else if (req.status === 'Completed') {
-                        baseColorClass = 'bg-sky-100 text-sky-800 border border-sky-200 hover:ring-sky-400';
-                    } else if (req.status === 'Under Review') {
-                        baseColorClass = 'bg-amber-100 text-amber-800 border border-amber-200 hover:ring-amber-400 dark:bg-amber-900/50 dark:text-amber-200 dark:border-amber-700';
+                        dragonBodyClass = 'dragon-body-ruby';
+                        palette = {
+                            bodyTop: '#A81D46',
+                            bodyMid: '#881337',
+                            bodyDark: '#590A22',
+                            accent: '#F8D070',
+                            belly: '#EAB748',
+                            stroke: '#9A5B10'
+                        };
                     }
 
                     const isPast = eMs < window.getPHFakeUtcMs();
-                    const grayOutClass = isPast ? 'opacity-50 grayscale-[40%]' : '';
+                    const grayOutClass = isPast ? 'opacity-55 saturate-50' : '';
 
-                    html += `<div class="absolute top-1 bottom-1 rounded-md shadow-xs ${baseColorClass} ${grayOutClass} text-[10px] flex items-center px-2 truncate cursor-pointer hover:ring-2 ring-offset-1 z-10 transition-all"
+                    const startsInWeek = sMs >= weekStartMs;
+                    const endsInWeek = eMs <= weekEndMs;
+                    const showTail = startsInWeek && widthPct >= 5.5;
+                    const showHead = endsInWeek && widthPct >= 3.5;
+
+                    const safeTitle = String(req.campaignName || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                    const safeOwner = String(req.owner || 'Unknown').replace(/"/g, '&quot;');
+
+                    html += `<div class="dragon-timeline-bar absolute top-[5px] h-[34px] flex items-center cursor-pointer z-10 select-none ${grayOutClass}"
                                 style="left: ${leftPct}%; width: ${widthPct}%;"
-                                title="${req.campaignName}\nStart: ${req.startDate}\nEnd: ${req.endDate}\nDuration: ${durationH}h\nOwner: ${req.owner || 'Unknown'}"
+                                title="${safeTitle}\nStart: ${req.startDate}\nEnd: ${req.endDate}\nDuration: ${durationH}h\nOwner: ${safeOwner}"
                                 onclick="event.stopPropagation(); window.openPinRequestDetails('${req.id}')">
-                                <span class="truncate font-semibold">${req.campaignName}</span>
+                                ${showTail ? buildDragonTailSvg(palette) : ''}
+                                <div class="${dragonBodyClass} flex-1 min-w-0 h-[34px] flex items-center px-2 overflow-hidden ${!showTail ? 'rounded-l-sm' : ''} ${!showHead ? 'rounded-r-sm' : ''}">
+                                    <span class="truncate text-[11px] font-bold tracking-tight text-[#FFFDF5] drop-shadow-[0_1px_1.5px_rgba(70,6,6,0.9)] pt-[2px]">${safeTitle}</span>
+                                </div>
+                                ${showHead ? buildDragonHeadSvg(palette) : ''}
                              </div>`;
                 });
 
