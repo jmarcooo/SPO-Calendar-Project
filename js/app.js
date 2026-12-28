@@ -492,6 +492,9 @@ window.moveEventTooltip = (e) => {
                 if (window.currentView === 'daily_task' && window.renderDailyTasksTable) {
                     window.renderDailyTasksTable();
                 }
+                if (window.updateStats) {
+                    window.updateStats();
+                }
             }, (error) => {
                 console.error("Daily Tasks Error:", error);
             });

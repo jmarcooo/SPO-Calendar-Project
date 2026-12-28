@@ -12,13 +12,14 @@ window.updateStats = () => {
 
     document.querySelectorAll('.stat-month-label').forEach(el => { el.innerText = currStr; });
 
-    const totalTasks = monthlyEvents.filter(e => e.status !== 'Done' && e.itemType === 'task').length;
+    const totalTasks = monthlyEvents.filter(e => e.itemType === 'task').length;
     const ongoingTasks = monthlyEvents.filter(e => e.status === 'Ongoing' && e.itemType === 'task').length;
-    const completedTasks = monthlyEvents.filter(e => e.status === 'Done' && e.itemType === 'task').length;
     const totalMonthGames = monthlyEvents.filter(e => e.itemType === 'game').length;
 
     const pToday = window.getPHParts();
     const todayStr = `${pToday.year}-${String(pToday.month + 1).padStart(2, '0')}-${String(pToday.date).padStart(2, '0')}`;
+    const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const todayShort = `${shortMonths[pToday.month]} ${pToday.date}`;
     const endingToday = monthlyEvents.filter(e => e.itemType === 'task' && e.status !== 'Done' && e.endDate === todayStr).length;
 
     const statTotal = document.getElementById('stat-total');
@@ -30,11 +31,6 @@ window.updateStats = () => {
             : `across ${monthlyEvents.length} scheduled item${monthlyEvents.length === 1 ? '' : 's'}`;
     }
 
-    const bannerSub = document.getElementById('banner-rollout-sub');
-    if (bannerSub) {
-        bannerSub.innerText = `${totalTasks} active campaign${totalTasks === 1 ? '' : 's'} & ${totalMonthGames} Lunar New Year game${totalMonthGames === 1 ? '' : 's'} scheduled across Manila GMT+8`;
-    }
-
     const statProgress = document.getElementById('stat-progress');
     if (statProgress) statProgress.innerText = ongoingTasks;
     const statProgressSub = document.getElementById('stat-progress-sub');
@@ -44,17 +40,22 @@ window.updateStats = () => {
             : (ongoingTasks > 0 ? `${ongoingTasks} campaign${ongoingTasks > 1 ? 's' : ''} in flight` : 'No active sprints right now');
     }
 
-    const statCompleted = document.getElementById('stat-completed');
-    if (statCompleted) statCompleted.innerText = completedTasks;
-    const statCompletedSub = document.getElementById('stat-completed-sub');
-    if (statCompletedSub) {
-        const allMonthTasks = totalTasks + completedTasks;
-        if (completedTasks > 0 && allMonthTasks > 0) {
-            const donePct = Math.round((completedTasks / allMonthTasks) * 100);
-            statCompletedSub.innerText = `${donePct}% of monthly tasks wrapped`;
-        } else {
-            statCompletedSub.innerText = 'Ready for CNY rollout';
-        }
+    const allDaily = Array.isArray(window.dailyTasks) ? window.dailyTasks : [];
+    const activeDailyTasks = allDaily.filter(t => {
+        if (!t || t.status === 'Rejected') return false;
+        const startDay = (t.startDate || '').slice(0, 10);
+        const endDay = (t.endDate || t.startDate || '').slice(0, 10);
+        if (!startDay) return false;
+        return startDay <= todayStr && endDay >= todayStr;
+    }).length;
+
+    const statDailyActive = document.getElementById('stat-daily-active');
+    if (statDailyActive) statDailyActive.innerText = activeDailyTasks;
+    const statDailyActiveSub = document.getElementById('stat-daily-active-sub');
+    if (statDailyActiveSub) {
+        statDailyActiveSub.innerText = activeDailyTasks > 0
+            ? `Running today (${todayShort})`
+            : `No active daily tasks today (${todayShort})`;
     }
 
     let totalAllocated = 0;
@@ -70,7 +71,7 @@ window.updateStats = () => {
     const budgetStatEl = document.getElementById('stat-budget');
     if (budgetStatEl) {
         budgetStatEl.innerText = window.formatCurrency(available);
-        budgetStatEl.className = `text-2xl lg:text-[26px] font-extrabold tracking-tight leading-none ${available < 0 ? 'text-peppermint-600 dark:text-peppermint-400' : 'text-gingerbread-700 dark:text-amber-100'}`;
+        budgetStatEl.className = `text-2xl lg:text-[26px] font-extrabold tracking-tight leading-none drop-shadow-[0_1px_2px_rgba(90,10,10,0.45)] ${available < 0 ? 'text-[#FECACA]' : 'text-[#FFF7D6]'}`;
     }
 
     const currSymbol = document.getElementById('stat-budget-currency');
@@ -88,8 +89,8 @@ window.updateStats = () => {
         const pctText = pct >= 0 ? `${pct.toFixed(0)}% left` : `${Math.abs(pct).toFixed(0)}% over`;
         budgetPctEl.innerText = pctText;
         budgetPctEl.className = available < 0
-            ? 'font-bold text-peppermint-600 dark:text-peppermint-400 shrink-0'
-            : 'font-bold text-evergreen-600 dark:text-evergreen-300 shrink-0';
+            ? 'font-bold text-[#9A1717] bg-[#FCE4E4] px-2 py-0.5 rounded-full text-[11px] shadow-2xs shrink-0'
+            : 'font-bold text-[#0B633F] bg-[#D8F3E6] px-2 py-0.5 rounded-full text-[11px] shadow-2xs shrink-0';
     }
 };
 
