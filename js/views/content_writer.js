@@ -80,8 +80,40 @@ window.renderCWRequestsTable = () => {
             tbody.innerHTML = html;
         };
 
+window.switchCWView = (view) => {
+    const btnTable = document.getElementById('btn-cw-view-table');
+    const btnLb = document.getElementById('btn-cw-view-leaderboard');
+    const tableCont = document.getElementById('cw-table-container');
+    const lbCont = document.getElementById('cw-leaderboard-container');
+    if (!btnTable || !btnLb || !tableCont || !lbCont) return;
+
+    const mode = view === 'leaderboard' ? 'leaderboard' : 'table';
+    try { localStorage.setItem('spo_cw_view_mode', mode); } catch (e) {}
+
+    const activeCls = ['bg-white', 'dark:bg-slate-800', 'text-peppermint-600', 'dark:text-peppermint-300', 'shadow-xs'];
+    const inactiveCls = ['text-stone-500', 'dark:text-slate-400', 'hover:text-gingerbread-700', 'dark:hover:text-white'];
+
+    if (mode === 'table') {
+        btnTable.classList.add(...activeCls);
+        btnTable.classList.remove(...inactiveCls);
+        btnLb.classList.remove(...activeCls);
+        btnLb.classList.add(...inactiveCls);
+        tableCont.classList.remove('hidden');
+        lbCont.classList.add('hidden');
+        if (window.renderCWRequestsTable) window.renderCWRequestsTable();
+    } else {
+        btnLb.classList.add(...activeCls);
+        btnLb.classList.remove(...inactiveCls);
+        btnTable.classList.remove(...activeCls);
+        btnTable.classList.add(...inactiveCls);
+        tableCont.classList.add('hidden');
+        lbCont.classList.remove('hidden');
+    }
+};
 
 export function init(container) {
-if (window.renderCWRequestsTable) window.renderCWRequestsTable();
+    const savedMode = localStorage.getItem('spo_cw_view_mode') || 'table';
+    if (window.renderCWRequestsTable) window.renderCWRequestsTable();
+    if (window.switchCWView) window.switchCWView(savedMode);
     return function cleanup() {};
 }
