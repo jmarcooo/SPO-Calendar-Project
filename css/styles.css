@@ -133,3 +133,51 @@ html.dark body {
 .festive-toast-in {
     animation: festiveSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Daily Fortune Cookie Floating Button & Crack Animation */
+@keyframes fortuneWiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-9deg) scale(1.04); }
+    55% { transform: rotate(8deg) scale(1.06); }
+    80% { transform: rotate(-4deg) scale(1.02); }
+}
+
+.fortune-fab:hover .fortune-fab-svg {
+    animation: fortuneWiggle 0.55s ease-in-out;
+}
+
+.fortune-half-left,
+.fortune-half-right {
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: center center;
+}
+
+.fortune-stage.is-cracked .fortune-half-left {
+    transform: translate(-34px, 4px) rotate(-20deg);
+}
+
+.fortune-stage.is-cracked .fortune-half-right {
+    transform: translate(34px, 4px) rotate(20deg);
+}
+
+.fortune-paper-slip {
+    opacity: 0;
+    transform: translateY(10px) scale(0.92);
+    transition: opacity 0.45s ease 0.2s, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+.fortune-stage.is-cracked ~ .fortune-paper-slip,
+.fortune-paper-slip.is-revealed {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@keyframes fortuneSparklePop {
+    0% { opacity: 0; transform: scale(0.3); }
+    45% { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.45) translateY(-10px); }
+}
+
+.fortune-stage.is-cracking .fortune-sparkle {
+    animation: fortuneSparklePop 0.85s ease-out forwards;
+}

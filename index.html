@@ -179,7 +179,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- hls.js for inline .m3u8 HLS video playback -->
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-    <link rel="stylesheet" href="css/styles.css?v=20261228lny6">
+    <link rel="stylesheet" href="css/styles.css?v=20261228lny7">
 </head>
 <body class="bg-cream-100 dark:bg-slate-900 text-stone-800 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden selection:bg-peppermint-200 selection:text-peppermint-700 transition-colors duration-200">
 
@@ -585,7 +585,7 @@
     </div>
 
     <!-- FIREBASE INTEGRATION SCRIPT -->
-    <script type="module" src="js/app.js?v=20261228lny6"></script>
+    <script type="module" src="js/app.js?v=20261228lny7"></script>
 
 
     <!-- Daily Task Details Modal -->
@@ -1736,6 +1736,148 @@
             </div>
             <div class="px-6 py-4 bg-cream-100/80 dark:bg-slate-800/90 border-t border-cream-200 dark:border-slate-700 flex justify-end shrink-0">
                 <button type="button" onclick="window.closeSPOTeamPostDetailsModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 rounded-xl shadow-sm text-sm font-medium text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Daily Fortune Cookie Button (Lower-Right, Above All Views) -->
+    <div id="fortune-cookie-fab-wrap" class="fixed bottom-5 right-5 z-[90] group flex items-center gap-2.5">
+        <span id="fortune-fab-tooltip" class="pointer-events-none hidden sm:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-[#7E1212] text-[#FFF7D6] border border-[#EBD28C]/60 shadow-lg opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 whitespace-nowrap">
+            Open Daily Fortune Cookie
+        </span>
+        <button type="button" id="fortune-cookie-fab" onclick="window.openFortuneCookieModal()" aria-label="Daily Fortune Cookie" title="Open Daily Fortune Cookie" class="fortune-fab relative w-14 h-14 rounded-full bg-gradient-to-br from-[#B11E1E] via-[#9A1717] to-[#7D1111] hover:from-[#C22424] hover:to-[#8E1515] ring-2 ring-[#FDEEC4] shadow-xl shadow-[#7E1212]/35 flex items-center justify-center transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer">
+            <!-- Unopened whole golden fortune cookie SVG -->
+            <svg id="fortune-fab-icon-closed" class="fortune-fab-svg w-9 h-9 drop-shadow-xs" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="fcGoldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#FFE8A3"/>
+                        <stop offset="52%" stop-color="#F2B84B"/>
+                        <stop offset="100%" stop-color="#C97D1A"/>
+                    </linearGradient>
+                    <linearGradient id="fcGoldShade" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#D68B22"/>
+                        <stop offset="100%" stop-color="#9A530B"/>
+                    </linearGradient>
+                </defs>
+                <!-- Tiny white paper fortune peeking out -->
+                <path d="M31 28 L41 31 L39 36 L29 32 Z" fill="#FFFDF7" stroke="#D9C3A3" stroke-width="0.9"/>
+                <line x1="33" y1="30.5" x2="38.5" y2="32.4" stroke="#B11E1E" stroke-width="1" stroke-linecap="round"/>
+                <!-- Folded fortune cookie shell -->
+                <path d="M10 30 C7 22, 13 11, 24 11 C35 11, 41 22, 38 30 C36 35, 30 37, 26 33 C24.8 31.8, 23.2 31.8, 22 33 C18 37, 12 35, 10 30 Z" fill="url(#fcGoldMain)" stroke="#8F4C09" stroke-width="1.4"/>
+                <!-- Center folded crease -->
+                <path d="M24 12 C23 20, 22 25, 24 31" stroke="url(#fcGoldShade)" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M18 27 C21 24, 27 24, 30 27" stroke="#8F4C09" stroke-opacity="0.5" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+                <!-- Baked golden sheen -->
+                <path d="M14 21 C15 16, 19 14, 22 14" stroke="#FFF7D6" stroke-opacity="0.7" stroke-width="1.8" stroke-linecap="round"/>
+                <circle cx="32" cy="18" r="1.4" fill="#FFF7D6" fill-opacity="0.65"/>
+            </svg>
+            <!-- Opened cracked cookie SVG (shown once opened today) -->
+            <svg id="fortune-fab-icon-opened" class="fortune-fab-svg hidden w-9 h-9 drop-shadow-xs" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                <!-- Left cracked half -->
+                <path d="M6 27 C6 19, 12 13, 20 14 L18 29 C14 33, 8 32, 6 27 Z" fill="#F2B84B" stroke="#8F4C09" stroke-width="1.3"/>
+                <!-- Right cracked half -->
+                <path d="M42 27 C42 19, 36 13, 28 14 L30 29 C34 33, 40 32, 42 27 Z" fill="#E3A135" stroke="#8F4C09" stroke-width="1.3"/>
+                <!-- Paper fortune strip unfurled in center -->
+                <rect x="13" y="21" width="22" height="10" rx="1.5" fill="#FFFDF7" stroke="#B11E1E" stroke-width="1.1"/>
+                <line x1="16.5" y1="24.5" x2="31.5" y2="24.5" stroke="#B11E1E" stroke-width="1.2" stroke-linecap="round"/>
+                <line x1="18.5" y1="27.8" x2="29.5" y2="27.8" stroke="#D9A33A" stroke-width="1.1" stroke-linecap="round"/>
+            </svg>
+            <!-- Pulsing golden indicator when today's cookie is unopened -->
+            <span id="fortune-fab-badge" class="absolute -top-0.5 -right-0.5 flex h-4 w-4">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FDE68A] opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-4 w-4 bg-[#F5C656] border-2 border-[#8E1515] items-center justify-center text-[8px] font-extrabold text-[#7E1212]">1</span>
+            </span>
+        </button>
+    </div>
+
+    <!-- Daily Fortune Cookie Modal -->
+    <div id="fortune-cookie-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-[110] hidden flex items-center justify-center p-4" onclick="if(event.target === this) window.closeFortuneCookieModal()">
+        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-2xl border border-[#EBD28C]/80 dark:border-slate-700 max-w-md w-full overflow-hidden transform transition-all">
+            <!-- Crimson Lunar Header -->
+            <div class="lunar-game-banner-default px-6 py-4 flex items-center justify-between text-white">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-lg font-extrabold tracking-tight text-[#FFFDF5]">Daily Fortune Cookie</h3>
+                        <span id="fortune-modal-status-pill" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FFF7DF] text-[#9A1717]">1 Per Day</span>
+                    </div>
+                    <p id="fortune-modal-date" class="text-xs text-amber-100/90 mt-0.5 font-medium">Manila GMT+8</p>
+                </div>
+                <button type="button" onclick="window.closeFortuneCookieModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <!-- Cookie Crack Stage & Paper Fortune Slip -->
+            <div class="p-6 text-center bg-cream-50 dark:bg-slate-800 space-y-5">
+                <!-- Animated Cookie Stage -->
+                <div id="fortune-stage" class="fortune-stage relative h-28 flex items-center justify-center select-none">
+                    <!-- Sparkles on crack -->
+                    <svg class="fortune-sparkle pointer-events-none opacity-0 absolute inset-0 w-full h-full" viewBox="0 0 240 112" fill="none" aria-hidden="true">
+                        <path d="M72 22 L74 28 L80 30 L74 32 L72 38 L70 32 L64 30 L70 28 Z" fill="#F5C656"/>
+                        <path d="M168 18 L170 23 L175 25 L170 27 L168 32 L166 27 L161 25 L166 23 Z" fill="#E11D48"/>
+                        <path d="M120 10 L122 16 L128 18 L122 20 L120 26 L118 20 L112 18 L118 16 Z" fill="#FDE68A"/>
+                        <circle cx="92" cy="18" r="3" fill="#F5C656"/>
+                        <circle cx="150" cy="24" r="2.5" fill="#F59E0B"/>
+                        <circle cx="120" cy="96" r="2.5" fill="#F5C656"/>
+                    </svg>
+                    <!-- Left Cookie Half -->
+                    <svg class="fortune-half-left w-24 h-24 -mr-10 drop-shadow-md" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="fcHalfL" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#FFE9A8"/>
+                                <stop offset="55%" stop-color="#F1B544"/>
+                                <stop offset="100%" stop-color="#C67A16"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M16 54 C9 39, 18 16, 42 15 L44 33 L39 42 L43 52 L39 60 C29 66, 20 62, 16 54 Z" fill="url(#fcHalfL)" stroke="#8F4C09" stroke-width="2.2" stroke-linejoin="round"/>
+                        <path d="M22 36 C24 26, 31 22, 37 21" stroke="#FFF7D6" stroke-opacity="0.7" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M24 51 C28 47, 34 46, 39 48" stroke="#9A530B" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <!-- Right Cookie Half -->
+                    <svg class="fortune-half-right w-24 h-24 -ml-10 drop-shadow-md" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="fcHalfR" x1="100%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#FFE69E"/>
+                                <stop offset="55%" stop-color="#E7A532"/>
+                                <stop offset="100%" stop-color="#B96E11"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M64 54 C71 39, 62 16, 38 15 L40 33 L35 42 L39 52 L35 60 C45 66, 58 62, 64 54 Z" fill="url(#fcHalfR)" stroke="#8F4C09" stroke-width="2.2" stroke-linejoin="round"/>
+                        <path d="M58 36 C56 26, 49 22, 43 21" stroke="#FFF7D6" stroke-opacity="0.6" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M56 51 C52 47, 46 46, 41 48" stroke="#9A530B" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+
+                <!-- Classic Fortune Cookie Paper Slip -->
+                <div id="fortune-paper-slip" class="fortune-paper-slip bg-[#FFFDF8] dark:bg-slate-900 border-2 border-[#EBD28C] dark:border-amber-700/60 rounded-xl p-5 shadow-md relative overflow-hidden">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-[#B11E1E]"></div>
+                    <div class="absolute inset-x-0 bottom-0 h-1 bg-[#B11E1E]"></div>
+                    <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#B11E1E] dark:text-peppermint-400 mb-2">
+                        &mdash; Your Fortune Today &mdash;
+                    </p>
+                    <p id="fortune-slip-text" class="text-base sm:text-[17px] font-bold text-gingerbread-700 dark:text-amber-100 leading-relaxed italic">
+                        Loading your fortune...
+                    </p>
+                    <div class="mt-4 pt-3 border-t border-dashed border-[#E3D5C3] dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5 flex-wrap justify-center">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Lucky Numbers:</span>
+                            <span id="fortune-slip-numbers" class="font-extrabold text-[#B11E1E] dark:text-amber-300 tracking-wider"></span>
+                        </div>
+                        <span id="fortune-slip-charm" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFF7DF] dark:bg-amber-900/40 text-[#9A1717] dark:text-amber-200 border border-[#EBD28C]/80 dark:border-amber-700/60"></span>
+                    </div>
+                </div>
+
+                <p id="fortune-modal-footnote" class="text-[11px] text-stone-500 dark:text-slate-400 font-medium">
+                    1 fortune cookie per day &middot; Come back tomorrow for a fresh cookie!
+                </p>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-3.5 bg-cream-100/80 dark:bg-slate-900/70 border-t border-cream-200 dark:border-slate-700 flex items-center justify-between">
+                <span id="fortune-opened-time" class="text-[11px] text-stone-400 dark:text-slate-500 font-medium"></span>
+                <button type="button" onclick="window.closeFortuneCookieModal()" class="px-5 py-2 rounded-xl text-sm font-bold text-white bg-peppermint-500 hover:bg-peppermint-600 shadow-sm transition-colors">
+                    Close
+                </button>
             </div>
         </div>
     </div>

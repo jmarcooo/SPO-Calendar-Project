@@ -5481,6 +5481,7 @@ window.toggleNotifications = () => {
             localStorage.setItem('spo_current_user', val);
             window.updateUserProfileIcon();
             window.renderNotificationsDropdown();
+            if (window.updateFortuneCookieUI) window.updateFortuneCookieUI();
             document.getElementById('user-profile-modal').classList.add('hidden');
             window.showToast("Profile saved successfully!", "success");
         };
@@ -5509,3 +5510,196 @@ window.toggleNotifications = () => {
                 btn.title = "User Profile";
             }
         };
+
+        // ============================================================
+        // DAILY FORTUNE COOKIE (1 per day in Manila GMT+8, per user)
+        // ============================================================
+        const DAILY_FORTUNES = [
+            { text: "A bold idea you share today will spark an unexpected win for the whole team.", charm: "Golden Sycee" },
+            { text: "Smooth approvals and green lights are lining up on your schedule today.", charm: "Jade Cloud" },
+            { text: "Small consistent steps today will turn into a headline achievement this week.", charm: "Red Lantern" },
+            { text: "A message you have been waiting on is closer to arriving than you think.", charm: "Lucky Coin" },
+            { text: "Your clarity under pressure will inspire someone around you today.", charm: "Fire Goat" },
+            { text: "An easy solution is hiding right behind a task that looks complicated.", charm: "Plum Blossom" },
+            { text: "Good timing is on your side—launch what you have been polishing with confidence.", charm: "Dragon Pearl" },
+            { text: "A quick coffee break today will hand you the exact creative hook you need.", charm: "Imperial Tea" },
+            { text: "Your attention to detail will quietly prevent a big headache before it even starts.", charm: "Golden Knot" },
+            { text: "Someone on your team deeply appreciates the extra mile you went recently.", charm: "Warm Hearth" },
+            { text: "Today favors decisive action—trust your first instinct and keep moving.", charm: "Crimson Fan" },
+            { text: "A campaign or post you craft this week will outperform expectations.", charm: "Rising Sun" },
+            { text: "Clearing one lingering task this morning will unlock smooth momentum all afternoon.", charm: "Bamboo Breeze" },
+            { text: "Unexpected good news will brighten the second half of your day.", charm: "Golden Bell" },
+            { text: "Collaboration brings double the luck today—bounce your next idea off a teammate.", charm: "Twin Koi" },
+            { text: "Your patience is about to pay off in a very satisfying way.", charm: "Moon Gate" },
+            { text: "A playful creative twist will catch everyone's eye more than playing it safe.", charm: "Silk Ribbon" },
+            { text: "Keep your calendar light on worries and heavy on focus—today flows smoothly.", charm: "Clear Sky" },
+            { text: "Fortune favors the organized: one neat checklist will save you hours today.", charm: "Gold Abacus" },
+            { text: "A fresh perspective will turn a routine task into your favorite piece of work today.", charm: "Spring Cloud" },
+            { text: "You are closer to wrapping up a major milestone than it feels right now.", charm: "Prosperity Seal" },
+            { text: "Generous energy comes right back to you—celebrate a teammate's win today.", charm: "Festive Drum" },
+            { text: "The right words will come effortlessly when you sit down to write today.", charm: "Jade Brush" },
+            { text: "Trust the rhythm of your week—everything is landing right on schedule.", charm: "Golden Compass" },
+            { text: "A tiny experiment you try today could become the team's next favorite playbook.", charm: "Spark Lantern" },
+            { text: "Good fortune arrives quietly: check off the simplest win first and watch momentum build.", charm: "Lucky Pebble" },
+            { text: "Your calm, steady energy is the secret ingredient holding everything together today.", charm: "Amber Lotus" },
+            { text: "Something you thought would take all day will wrap up surprisingly fast.", charm: "Swift Swallow" },
+            { text: "An overdue thank-you or compliment is headed your way very soon.", charm: "Gold Envelope" },
+            { text: "Keep room for serendipity—a casual chat today holds a genuinely great idea.", charm: "Auspicious Mist" },
+            { text: "Today's numbers and metrics are trending kinder than you expect.", charm: "Treasure Bowl" },
+            { text: "Take pride in how far this month's work has come—you've earned a moment to smile.", charm: "Golden Crown" },
+            { text: "A tidy reset of your workspace or tabs will spark an instant wave of clarity.", charm: "Fresh Blossom" },
+            { text: "Your best creative spark today arrives right after you stop overthinking it.", charm: "Dancing Dragon" },
+            { text: "A smooth handoff today sets the whole team up for a stress-free finish.", charm: "Silk Scroll" },
+            { text: "Good luck follows curiosity—ask that one extra question today.", charm: "Golden Key" },
+            { text: "Your consistency is quietly building a reputation people truly rely on.", charm: "Iron Lantern" },
+            { text: "Step away for five minutes when stuck; the answer will greet you when you return.", charm: "Mountain Breeze" },
+            { text: "Abundance and cheerful momentum are aligned with your efforts this week.", charm: "Yuanbao Charm" },
+            { text: "A creative detail you add today will be the exact thing people remember.", charm: "Crimson Stamp" },
+            { text: "Today brings light shoulders, smooth meetings, and zero last-minute surprises.", charm: "Peaceful Jade" },
+            { text: "Bold kindness and sharp execution make an unstoppable combo for you today.", charm: "Golden Phoenix" }
+        ];
+
+        const getFortuneStorageKey = () => {
+            const rawUser = (window.currentUserProfile || localStorage.getItem('spo_current_user') || 'guest').trim().toLowerCase();
+            return `spo_daily_fortune_${rawUser || 'guest'}`;
+        };
+
+        const getManilaTodayInfo = () => {
+            const p = typeof window.getPHParts === 'function' ? window.getPHParts() : (() => {
+                const now = new Date();
+                return { year: now.getFullYear(), month: now.getMonth(), date: now.getDate(), hours: now.getHours(), minutes: now.getMinutes() };
+            })();
+            const pad = (n) => String(n).padStart(2, '0');
+            const dateStr = `${p.year}-${pad(p.month + 1)}-${pad(p.date)}`;
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const readableDate = `${monthNames[p.month]} ${p.date}, ${p.year}`;
+            const hr = p.hours || 0;
+            const min = pad(p.minutes || 0);
+            const ampm = hr >= 12 ? 'PM' : 'AM';
+            const hr12 = hr % 12 === 0 ? 12 : hr % 12;
+            const timeStr = `${hr12}:${min} ${ampm} GMT+8`;
+            return { dateStr, readableDate, timeStr };
+        };
+
+        const readStoredFortune = () => {
+            try {
+                const raw = localStorage.getItem(getFortuneStorageKey());
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        };
+
+        const generateLuckyNumbers = () => {
+            const nums = new Set();
+            while (nums.size < 6) {
+                nums.add(Math.floor(Math.random() * 49) + 1);
+            }
+            return Array.from(nums).sort((a, b) => a - b);
+        };
+
+        window.updateFortuneCookieUI = () => {
+            const { dateStr } = getManilaTodayInfo();
+            const stored = readStoredFortune();
+            const openedToday = !!(stored && stored.date === dateStr && stored.text);
+
+            const closedIcon = document.getElementById('fortune-fab-icon-closed');
+            const openedIcon = document.getElementById('fortune-fab-icon-opened');
+            const badge = document.getElementById('fortune-fab-badge');
+            const tooltip = document.getElementById('fortune-fab-tooltip');
+            const fab = document.getElementById('fortune-cookie-fab');
+
+            if (closedIcon) closedIcon.classList.toggle('hidden', openedToday);
+            if (openedIcon) openedIcon.classList.toggle('hidden', !openedToday);
+            if (badge) badge.classList.toggle('hidden', openedToday);
+            if (tooltip) tooltip.innerText = openedToday ? "View Today's Fortune" : "Open Daily Fortune Cookie";
+            if (fab) fab.title = openedToday ? "View Today's Fortune" : "Open Daily Fortune Cookie";
+        };
+
+        window.openFortuneCookieModal = () => {
+            const modal = document.getElementById('fortune-cookie-modal');
+            const stage = document.getElementById('fortune-stage');
+            const slip = document.getElementById('fortune-paper-slip');
+            const textEl = document.getElementById('fortune-slip-text');
+            const numsEl = document.getElementById('fortune-slip-numbers');
+            const charmEl = document.getElementById('fortune-slip-charm');
+            const dateEl = document.getElementById('fortune-modal-date');
+            const pillEl = document.getElementById('fortune-modal-status-pill');
+            const openedTimeEl = document.getElementById('fortune-opened-time');
+            const footnoteEl = document.getElementById('fortune-modal-footnote');
+            if (!modal || !stage || !slip) return;
+
+            const { dateStr, readableDate, timeStr } = getManilaTodayInfo();
+            const stored = readStoredFortune();
+            let isNewlyOpened = false;
+            let record = stored;
+
+            if (!stored || stored.date !== dateStr || !stored.text) {
+                isNewlyOpened = true;
+                const prevIndex = stored && typeof stored.fortuneIndex === 'number' ? stored.fortuneIndex : -1;
+                let idx = Math.floor(Math.random() * DAILY_FORTUNES.length);
+                if (DAILY_FORTUNES.length > 1 && idx === prevIndex) {
+                    idx = (idx + 1) % DAILY_FORTUNES.length;
+                }
+                const picked = DAILY_FORTUNES[idx];
+                record = {
+                    date: dateStr,
+                    fortuneIndex: idx,
+                    text: picked.text,
+                    charm: picked.charm,
+                    luckyNumbers: generateLuckyNumbers(),
+                    openedAt: timeStr
+                };
+                try {
+                    localStorage.setItem(getFortuneStorageKey(), JSON.stringify(record));
+                } catch (e) {}
+                window.updateFortuneCookieUI();
+            }
+
+            if (dateEl) dateEl.innerText = `${readableDate} · Manila GMT+8`;
+            if (textEl) textEl.innerText = `“${record.text}”`;
+            if (numsEl) numsEl.innerText = (record.luckyNumbers || []).map(n => String(n).padStart(2, '0')).join(' · ');
+            if (charmEl) charmEl.innerText = `✦ ${record.charm || 'Golden Charm'}`;
+            if (openedTimeEl) openedTimeEl.innerText = record.openedAt ? `Opened at ${record.openedAt}` : '';
+
+            if (pillEl) {
+                pillEl.innerText = isNewlyOpened ? 'Freshly Cracked!' : "Today's Fortune";
+            }
+            if (footnoteEl) {
+                footnoteEl.innerText = isNewlyOpened
+                    ? "Your daily fortune is saved! Reopen anytime today to read it again."
+                    : "You've already opened today's cookie · Come back tomorrow for a new fortune!";
+            }
+
+            modal.classList.remove('hidden');
+
+            if (isNewlyOpened) {
+                stage.classList.remove('is-cracked', 'is-cracking');
+                slip.classList.remove('is-revealed');
+                void stage.offsetWidth; // trigger reflow for smooth crack animation
+                setTimeout(() => {
+                    stage.classList.add('is-cracked', 'is-cracking');
+                    slip.classList.add('is-revealed');
+                }, 90);
+            } else {
+                stage.classList.remove('is-cracking');
+                stage.classList.add('is-cracked');
+                slip.classList.add('is-revealed');
+            }
+        };
+
+        window.closeFortuneCookieModal = () => {
+            const modal = document.getElementById('fortune-cookie-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('fortune-cookie-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    window.closeFortuneCookieModal();
+                }
+            }
+        });
+
+        window.updateFortuneCookieUI();
