@@ -1622,29 +1622,12 @@ window.moveEventTooltip = (e) => {
             views.forEach(v => {
                 const nav = document.getElementById(`nav-${v}`);
                 if (nav) {
-                    const iconBox = nav.querySelector('.nav-icon-box');
-                    const icon = nav.querySelector('i');
-                    const isSettings = v === 'settings';
                     if (v === viewName) {
-                        nav.classList.add('bg-peppermint-50', 'dark:bg-peppermint-900/30', 'text-peppermint-700', 'dark:text-peppermint-200', 'font-semibold', 'border-peppermint-200/70', 'dark:border-peppermint-700/50', 'shadow-sm');
-                        nav.classList.remove('text-stone-600', 'dark:text-slate-300', 'hover:bg-cream-200/60', 'hover:bg-cream-200', 'dark:hover:bg-slate-700', 'hover:text-gingerbread-700', 'dark:hover:text-white', 'font-medium', 'border-transparent');
-                        if (iconBox) {
-                            iconBox.classList.add('bg-peppermint-500', 'text-white', 'shadow-xs');
-                            iconBox.classList.remove('bg-cream-200', 'dark:bg-slate-700', 'text-stone-600', 'dark:text-slate-300');
-                        } else if (icon && isSettings) {
-                            icon.classList.add('text-peppermint-600', 'dark:text-peppermint-300');
-                            icon.classList.remove('text-gingerbread-500', 'dark:text-amber-400');
-                        }
+                        nav.classList.add('bg-peppermint-500', 'text-white', 'font-semibold', 'shadow-sm');
+                        nav.classList.remove('text-gingerbread-600', 'dark:text-slate-300', 'hover:bg-cream-200/80', 'dark:hover:bg-slate-700', 'hover:text-peppermint-600', 'dark:hover:text-white', 'font-medium');
                     } else {
-                        nav.classList.remove('bg-peppermint-50', 'dark:bg-peppermint-900/30', 'text-peppermint-700', 'dark:text-peppermint-200', 'font-semibold', 'border-peppermint-200/70', 'dark:border-peppermint-700/50', 'shadow-sm');
-                        nav.classList.add('text-stone-600', 'dark:text-slate-300', isSettings ? 'hover:bg-cream-200' : 'hover:bg-cream-200/60', 'dark:hover:bg-slate-700', 'hover:text-gingerbread-700', 'dark:hover:text-white', 'font-medium', 'border-transparent');
-                        if (iconBox) {
-                            iconBox.classList.remove('bg-peppermint-500', 'text-white', 'shadow-xs');
-                            iconBox.classList.add('bg-cream-200', 'dark:bg-slate-700', 'text-stone-600', 'dark:text-slate-300');
-                        } else if (icon && isSettings) {
-                            icon.classList.remove('text-peppermint-600', 'dark:text-peppermint-300');
-                            icon.classList.add('text-gingerbread-500', 'dark:text-amber-400');
-                        }
+                        nav.classList.remove('bg-peppermint-500', 'text-white', 'font-semibold', 'shadow-sm');
+                        nav.classList.add('text-gingerbread-600', 'dark:text-slate-300', 'hover:bg-cream-200/80', 'dark:hover:bg-slate-700', 'hover:text-peppermint-600', 'dark:hover:text-white', 'font-medium');
                     }
                 }
             });
@@ -3395,33 +3378,25 @@ window.moveEventTooltip = (e) => {
             container.innerHTML = '';
 
             if (window.quickLinks.length === 0) {
-                container.innerHTML = '<div class="px-3 py-2 text-xs text-stone-400 dark:text-slate-500 italic">No holiday links added.</div>';
+                container.innerHTML = '<div class="px-3 py-2 text-xs text-gingerbread-400 dark:text-slate-500 italic">No lunar links added.</div>';
                 return;
             }
 
-            const holidayIcons = [
-                'fa-candy-cane text-peppermint-500',
-                'fa-snowflake text-sky-500',
-                'fa-holly-berry text-evergreen-600'
-            ];
-
-            window.quickLinks.forEach((link, idx) => {
+            window.quickLinks.forEach((link) => {
                 const el = document.createElement('div');
-                el.className = "flex items-center justify-between px-2.5 py-1.5 hover:bg-cream-200/50 dark:hover:bg-slate-700 rounded-lg group transition-colors";
+                el.className = "flex items-center justify-between px-3 py-1.5 hover:bg-cream-200/70 dark:hover:bg-slate-700 rounded-lg group transition-colors";
 
                 const linkUrl = link.url.startsWith('http') ? link.url : 'https://' + link.url;
-                const iconClass = holidayIcons[idx % holidayIcons.length];
 
                 el.innerHTML = `
-                    <a href="${linkUrl}" target="_blank" class="flex items-center gap-2 text-xs text-stone-600 dark:text-slate-300 group-hover:text-gingerbread-700 dark:group-hover:text-white font-medium truncate flex-1" title="${link.title} (Created by ${link.createdBy})">
-                        <i class="fa-solid ${iconClass} shrink-0"></i>
+                    <a href="${linkUrl}" target="_blank" class="flex items-center gap-2 text-xs text-gingerbread-600 dark:text-slate-300 group-hover:text-peppermint-600 dark:group-hover:text-white font-medium truncate flex-1" title="${link.title} (Created by ${link.createdBy})">
                         <span class="truncate">${link.title}</span>
                     </a>
                     <div class="flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-1">
-                        <button onclick="openQuickLinkModal('${link.id}')" class="text-stone-400 hover:text-peppermint-600 p-1" title="Edit">
+                        <button onclick="openQuickLinkModal('${link.id}')" class="text-gingerbread-400 hover:text-peppermint-600 p-1" title="Edit">
                             <i class="fa-solid fa-pen text-[10px]" style="pointer-events: none;"></i>
                         </button>
-                        <button onclick="deleteQuickLink('${link.id}')" class="text-stone-400 hover:text-red-600 p-1" title="Delete">
+                        <button onclick="deleteQuickLink('${link.id}')" class="text-gingerbread-400 hover:text-red-600 p-1" title="Delete">
                             <i class="fa-solid fa-trash text-[10px]" style="pointer-events: none;"></i>
                         </button>
                     </div>
@@ -5428,7 +5403,7 @@ window.toggleNotifications = () => {
 
             if (window.currentUserProfile) {
                 if (avatar) {
-                    avatar.innerHTML = `<span class="text-sm font-fun font-bold text-white">${window.currentUserProfile.charAt(0).toUpperCase()}</span>`;
+                    avatar.innerHTML = `<span class="text-xs font-bold text-[#9A1717]">${window.currentUserProfile.charAt(0).toUpperCase()}</span>`;
                 }
                 if (nameEl) {
                     nameEl.innerText = window.currentUserProfile;
@@ -5436,7 +5411,7 @@ window.toggleNotifications = () => {
                 btn.title = `User Profile: ${window.currentUserProfile}`;
             } else {
                 if (avatar) {
-                    avatar.innerHTML = `<i class="fa-regular fa-user text-sm"></i>`;
+                    avatar.innerHTML = `<i class="fa-regular fa-user text-xs text-[#9A1717]"></i>`;
                 }
                 if (nameEl) {
                     nameEl.innerText = 'Select Profile';

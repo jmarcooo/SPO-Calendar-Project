@@ -2116,7 +2116,7 @@ function renderPostsGrid() {
                 : 'No eligible posts yet. Click any post card in Round 1 to mark it eligible — it will appear here automatically.');
         grid.innerHTML = `
             <div class="col-span-full bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 p-10 text-center text-stone-500 dark:text-slate-400">
-                <i class="fa-solid ${isFilteredEmpty ? 'fa-filter-circle-xmark' : 'fa-snowflake'} text-3xl text-gingerbread-200 dark:text-slate-600 mb-2"></i>
+                <i class="fa-solid ${isFilteredEmpty ? 'fa-filter-circle-xmark' : 'fa-inbox'} text-3xl text-gingerbread-200 dark:text-slate-600 mb-2"></i>
                 <p class="font-fun font-semibold text-sm text-gingerbread-600 dark:text-slate-300">${emptyMsg}</p>
                 ${isFilteredEmpty ? `
                     <button type="button" onclick="window.wpClearFilters()" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-fun font-bold bg-peppermint-50 dark:bg-peppermint-900/30 text-peppermint-700 dark:text-peppermint-300 border border-peppermint-200 dark:border-peppermint-800 hover:bg-peppermint-100 transition-colors">

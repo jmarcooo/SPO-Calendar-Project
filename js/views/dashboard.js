@@ -26,8 +26,13 @@ window.updateStats = () => {
     const statTotalSub = document.getElementById('stat-total-sub');
     if (statTotalSub) {
         statTotalSub.innerText = totalMonthGames > 0
-            ? `plus ${totalMonthGames} holiday game${totalMonthGames > 1 ? 's' : ''} this cycle`
+            ? `+${totalMonthGames} Lunar New Year game${totalMonthGames > 1 ? 's' : ''}`
             : `across ${monthlyEvents.length} scheduled item${monthlyEvents.length === 1 ? '' : 's'}`;
+    }
+
+    const bannerSub = document.getElementById('banner-rollout-sub');
+    if (bannerSub) {
+        bannerSub.innerText = `${totalTasks} active campaign${totalTasks === 1 ? '' : 's'} & ${totalMonthGames} Lunar New Year game${totalMonthGames === 1 ? '' : 's'} scheduled across Manila GMT+8`;
     }
 
     const statProgress = document.getElementById('stat-progress');
@@ -48,7 +53,7 @@ window.updateStats = () => {
             const donePct = Math.round((completedTasks / allMonthTasks) * 100);
             statCompletedSub.innerText = `${donePct}% of monthly tasks wrapped`;
         } else {
-            statCompletedSub.innerText = 'Ready for festive rollout';
+            statCompletedSub.innerText = 'Ready for CNY rollout';
         }
     }
 
@@ -64,14 +69,8 @@ window.updateStats = () => {
 
     const budgetStatEl = document.getElementById('stat-budget');
     if (budgetStatEl) {
-        const formatted = window.formatCurrency(available);
-        const dotIdx = formatted.lastIndexOf('.');
-        if (dotIdx !== -1) {
-            budgetStatEl.innerHTML = `${formatted.slice(0, dotIdx)}.<span class="text-lg">${formatted.slice(dotIdx + 1)}</span>`;
-        } else {
-            budgetStatEl.innerText = formatted;
-        }
-        budgetStatEl.className = `text-2xl lg:text-3xl font-extrabold font-fun tracking-tight ${available < 0 ? 'text-peppermint-600 dark:text-peppermint-400' : 'text-gingerbread-700 dark:text-amber-200'}`;
+        budgetStatEl.innerText = window.formatCurrency(available);
+        budgetStatEl.className = `text-2xl lg:text-[26px] font-extrabold tracking-tight leading-none ${available < 0 ? 'text-peppermint-600 dark:text-peppermint-400' : 'text-gingerbread-700 dark:text-amber-100'}`;
     }
 
     const currSymbol = document.getElementById('stat-budget-currency');
@@ -86,11 +85,11 @@ window.updateStats = () => {
         if (limitForMonth > 0) {
             pct = (available / limitForMonth) * 100;
         }
-        const pctText = pct >= 0 ? `${pct.toFixed(0)}% remaining` : `${Math.abs(pct).toFixed(0)}% over budget`;
+        const pctText = pct >= 0 ? `${pct.toFixed(0)}% left` : `${Math.abs(pct).toFixed(0)}% over`;
         budgetPctEl.innerText = pctText;
         budgetPctEl.className = available < 0
-            ? 'font-bold text-peppermint-600 dark:text-peppermint-300 bg-peppermint-50 dark:bg-peppermint-900/40 px-2 py-0.5 rounded-full border border-peppermint-200 dark:border-peppermint-800 shrink-0'
-            : 'font-bold text-evergreen-600 dark:text-evergreen-300 bg-evergreen-50 dark:bg-evergreen-900/40 px-2 py-0.5 rounded-full border border-evergreen-200 dark:border-evergreen-800 shrink-0';
+            ? 'font-bold text-peppermint-600 dark:text-peppermint-400 shrink-0'
+            : 'font-bold text-evergreen-600 dark:text-evergreen-300 shrink-0';
     }
 };
 
@@ -189,8 +188,8 @@ window.renderCalendar = () => {
         });
 
         let weekEl = document.createElement('div');
-        weekEl.className = 'relative bg-cream-50/40 dark:bg-slate-800 min-h-[112px] flex-1';
-        let bgGridHtml = `<div class="absolute inset-0 grid grid-cols-7 divide-x divide-cream-200 dark:divide-slate-700 pointer-events-none">`;
+        weekEl.className = 'relative bg-white dark:bg-slate-800 min-h-[108px] flex-1';
+        let bgGridHtml = `<div class="absolute inset-0 grid grid-cols-7 divide-x divide-[#EFE7DC] dark:divide-slate-700 pointer-events-none">`;
         let contentGridHtml = `<div class="relative grid grid-cols-7 gap-y-1 gap-x-1 p-1 pointer-events-none">`;
 
         week.forEach((dayObj, i) => {
@@ -200,15 +199,15 @@ window.renderCalendar = () => {
                 : `${dayObj.day}`;
 
             bgGridHtml += `
-                <div class="pointer-events-auto hover:bg-cream-100/80 dark:hover:bg-slate-700/60 cursor-pointer transition-colors ${dayObj.isMuted ? 'bg-cream-100/40 dark:bg-slate-900/40' : ''} ${isToday ? 'bg-peppermint-50/70 dark:bg-peppermint-900/20 ring-2 ring-inset ring-peppermint-500 rounded-md z-0' : ''}" onclick="openTypeModal('${dayObj.dateStr}')"></div>
+                <div class="pointer-events-auto hover:bg-[#FAF6F0] dark:hover:bg-slate-700/60 cursor-pointer transition-colors ${dayObj.isMuted ? 'bg-[#FBF8F3]/70 dark:bg-slate-900/40' : ''} ${isToday ? 'bg-[#FFF8F6] dark:bg-peppermint-900/20 ring-2 ring-inset ring-peppermint-500 z-0' : ''}" onclick="openTypeModal('${dayObj.dateStr}')"></div>
             `;
 
             contentGridHtml += `
                 <div class="col-start-${i + 1} row-start-1 px-1.5 pt-1 pb-0.5 pointer-events-none flex items-center justify-between relative">
                     ${isToday
-                        ? `<span class="w-5 h-5 rounded-full bg-peppermint-500 text-white font-fun font-bold flex items-center justify-center text-[11px] shadow-sm z-10">${dayObj.day}</span>
-                           <span class="text-[9px] font-fun font-bold text-peppermint-600 dark:text-peppermint-300 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded-full border border-peppermint-200 dark:border-peppermint-700 uppercase z-10">TODAY 🎄</span>`
-                        : `<span class="text-xs font-bold font-fun z-10 ${dayObj.isMuted ? (dayObj.day === 1 ? 'text-gingerbread-600 dark:text-amber-300/70' : 'text-stone-400 dark:text-slate-600') : 'text-stone-700 dark:text-slate-200'}">${dayLabel}</span>`
+                        ? `<span class="text-xs font-extrabold text-peppermint-500 dark:text-peppermint-300 z-10">${dayObj.day}</span>
+                           <span class="text-[9px] font-bold text-white bg-peppermint-500 px-1.5 py-0.5 rounded-full uppercase tracking-wide z-10 leading-none">TODAY</span>`
+                        : `<span class="text-xs font-semibold z-10 ${dayObj.isMuted ? (dayObj.day === 1 ? 'text-peppermint-600 dark:text-amber-300/80 font-bold' : 'text-stone-400 dark:text-slate-600') : 'text-gingerbread-700 dark:text-slate-200'}">${dayLabel}</span>`
                     }
                 </div>
             `;
@@ -218,17 +217,17 @@ window.renderCalendar = () => {
         const getCampaignIcon = (cType) => {
             switch (cType) {
                 case 'Game Promotion':
-                    return '<i class="fa-solid fa-trophy text-[9px] mr-1 text-sky-600 dark:text-sky-300 shrink-0" title="Game Promotion"></i>';
+                    return '<i class="fa-solid fa-trophy text-[9px] mr-1 text-[#0F7A4D] dark:text-evergreen-300 shrink-0" title="Game Promotion"></i>';
                 case 'Gambling Entertainment':
-                    return '<i class="fa-solid fa-dice text-[9px] mr-1 text-sky-600 dark:text-sky-300 shrink-0" title="Gambling Entertainment"></i>';
+                    return '<i class="fa-solid fa-dice text-[9px] mr-1 text-[#0F7A4D] dark:text-evergreen-300 shrink-0" title="Gambling Entertainment"></i>';
                 case 'Platform Feature':
-                    return '<i class="fa-solid fa-rocket text-[9px] mr-1 text-sky-600 dark:text-sky-300 shrink-0" title="Platform Feature"></i>';
+                    return '<i class="fa-solid fa-rocket text-[9px] mr-1 text-[#0F7A4D] dark:text-evergreen-300 shrink-0" title="Platform Feature"></i>';
                 case 'User Growth & Acquisition':
-                    return '<i class="fa-solid fa-chart-line text-[9px] mr-1 text-sky-600 dark:text-sky-300 shrink-0" title="User Growth & Acquisition"></i>';
+                    return '<i class="fa-solid fa-chart-line text-[9px] mr-1 text-[#0F7A4D] dark:text-evergreen-300 shrink-0" title="User Growth & Acquisition"></i>';
                 case 'VIP Retention':
-                    return '<i class="fa-solid fa-crown text-[9px] mr-1 text-amber-600 dark:text-amber-300 shrink-0" title="VIP Retention"></i>';
+                    return '<i class="fa-solid fa-crown text-[9px] mr-1 text-[#9A6700] dark:text-amber-300 shrink-0" title="VIP Retention"></i>';
                 default:
-                    return '<i class="fa-solid fa-bullhorn text-[9px] mr-1 text-sky-600 dark:text-sky-300 shrink-0" title="All"></i>';
+                    return '<i class="fa-solid fa-bullhorn text-[9px] mr-1 text-[#0F7A4D] dark:text-evergreen-300 shrink-0" title="All"></i>';
             }
         };
 
@@ -241,20 +240,20 @@ window.renderCalendar = () => {
             let formattedTitle = '';
 
             if (itemType === 'event') {
-                statusColor = 'bg-evergreen-100 dark:bg-evergreen-900/50 text-evergreen-800 dark:text-evergreen-200 border border-evergreen-200 dark:border-evergreen-700/60';
-                formattedTitle = `<i class="fa-solid fa-calendar-day text-[9px] mr-1 text-evergreen-600 dark:text-evergreen-400 shrink-0"></i>${safeTitle}`;
+                statusColor = 'bg-[#CCFBF1] dark:bg-teal-900/50 text-[#115E59] dark:text-teal-200';
+                formattedTitle = `<i class="fa-solid fa-calendar-day text-[9px] mr-1 text-[#0D9488] dark:text-teal-300 shrink-0"></i>${safeTitle}`;
             } else if (itemType === 'game') {
-                statusColor = 'bg-rose-100 dark:bg-rose-900/50 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-700/60 font-semibold';
-                formattedTitle = `<i class="fa-solid fa-gamepad text-[9px] mr-1 text-peppermint-500 shrink-0"></i>${safeTitle}`;
+                statusColor = 'bg-[#FCE4E4] dark:bg-rose-900/50 text-[#A82020] dark:text-rose-200 font-medium';
+                formattedTitle = `<i class="fa-solid fa-gamepad text-[9px] mr-1 text-[#B11E1E] dark:text-rose-300 shrink-0"></i>${safeTitle}`;
             } else if (itemType === 'livestream') {
-                statusColor = 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60 font-semibold';
-                formattedTitle = `<i class="fa-solid fa-video text-[9px] mr-1 text-purple-600 dark:text-purple-300 shrink-0"></i>${safeTitle}`;
+                statusColor = 'bg-[#EDE4FC] dark:bg-purple-900/50 text-[#6B21A8] dark:text-purple-200 font-medium';
+                formattedTitle = `<i class="fa-solid fa-video text-[9px] mr-1 text-[#7C3AED] dark:text-purple-300 shrink-0"></i>${safeTitle}`;
             } else {
                 const cType = evt.campaignType || 'All';
                 if (cType === 'VIP Retention') {
-                    statusColor = 'bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-700/60';
+                    statusColor = 'bg-[#FEF1CC] dark:bg-amber-900/40 text-[#8E5B08] dark:text-amber-200';
                 } else {
-                    statusColor = 'bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200 border border-sky-200 dark:border-sky-700/60';
+                    statusColor = 'bg-[#D8F3E6] dark:bg-evergreen-900/50 text-[#0B633F] dark:text-evergreen-200';
                 }
                 const assignsStr = (evt.assignees && evt.assignees.length > 0) ? evt.assignees.join(', ') : '';
                 const assignSuffix = assignsStr ? ` - ${assignsStr}` : '';
@@ -268,7 +267,7 @@ window.renderCalendar = () => {
                 : `onmouseenter="showEventTooltip('${evt.id}', event)" onmouseleave="hideEventTooltip()" onmousemove="moveEventTooltip(event)"`;
 
             contentGridHtml += `
-                <div style="${style}" class="pointer-events-auto cursor-pointer rounded px-1.5 py-0.5 mx-0.5 mb-0.5 hover:brightness-95 transition-all ${statusColor}" onclick="openEditById('${evt.id}')" ${tooltipEvents}>
+                <div style="${style}" class="pointer-events-auto cursor-pointer rounded-md px-1.5 py-0.5 mx-0.5 mb-0.5 hover:brightness-95 transition-all ${statusColor}" onclick="openEditById('${evt.id}')" ${tooltipEvents}>
                     <div class="text-[10px] font-medium whitespace-nowrap overflow-hidden text-ellipsis w-full flex items-center leading-tight">
                         ${formattedTitle}
                     </div>
@@ -324,10 +323,10 @@ window.renderOngoingEvents = () => {
 
     if (monthlyEvents.length === 0) {
         ongoingList.innerHTML = `
-            <div class="flex flex-col items-center justify-center h-full text-center text-stone-500 dark:text-slate-400 py-10">
-                <i class="fa-solid fa-cookie-bite text-4xl mb-3 text-gingerbread-200 dark:text-slate-600"></i>
-                <p class="font-fun text-sm font-semibold text-gingerbread-600 dark:text-slate-300">No records this month.</p>
-                <p class="text-xs text-stone-400 mt-1">Click "+ New Event" to schedule one!</p>
+            <div class="flex flex-col items-center justify-center h-full text-center text-gingerbread-400 dark:text-slate-400 py-10">
+                <i class="fa-regular fa-calendar text-3xl mb-3 text-gingerbread-200 dark:text-slate-600"></i>
+                <p class="text-sm font-semibold text-gingerbread-600 dark:text-slate-300">No records this month.</p>
+                <p class="text-xs text-gingerbread-400 mt-1">Click "+ New Event" to schedule one!</p>
             </div>
         `;
         return;
@@ -342,7 +341,7 @@ window.renderOngoingEvents = () => {
         const itemType = evt.itemType || (evt.isEventOnly ? 'event' : 'task');
         const safeTitle = (evt.title || '').replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const dateObj = new Date(evt.endDate);
-        const displayDate = evt.startDate === evt.endDate ? formatShortDate(evt.startDate) : `${formatShortDate(evt.startDate)} - ${formatShortDate(evt.endDate)}`;
+        const displayDate = evt.startDate === evt.endDate ? formatShortDate(evt.startDate) : `${formatShortDate(evt.startDate)} – ${formatShortDate(evt.endDate)}`;
         const p = window.getPHParts();
         const nowUtc = Date.UTC(p.year, p.month, p.date);
         const daysDiff = Math.ceil((dateObj - nowUtc) / (1000 * 60 * 60 * 24));
@@ -355,44 +354,37 @@ window.renderOngoingEvents = () => {
         const startStr = evt.startDate || '';
         const endStr = evt.endDate || startStr;
         const isPast = evt.status === 'Done' || endStr < nowStrIter;
-        const opacityClass = isPast ? 'opacity-55 grayscale-[40%]' : '';
+        const opacityClass = isPast ? 'opacity-55 grayscale-[30%]' : '';
 
         if (itemType === 'event' || itemType === 'game' || itemType === 'livestream') {
             el.onclick = () => window.openEditById(evt.id);
 
-            let cardTone = 'bg-evergreen-50/70 dark:bg-evergreen-950/30 border-evergreen-200 dark:border-evergreen-800/60 hover:border-evergreen-300';
-            let iconClass = 'fa-calendar-day text-evergreen-600';
+            let cardTone = 'bg-[#EDF9F3] dark:bg-teal-950/30 border-[#C6EBD9] dark:border-teal-800/60 hover:border-[#0D9488]/50';
+            let labelTone = 'text-[#0D9488] dark:text-teal-300';
             let typeLabel = 'OFFLINE EVENT';
-            let typeBg = 'bg-evergreen-100 dark:bg-evergreen-900/50 text-evergreen-700 dark:text-evergreen-300';
 
             if (itemType === 'game') {
-                cardTone = 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/60 hover:border-rose-300';
-                iconClass = 'fa-gamepad text-peppermint-500';
+                cardTone = 'bg-[#FDF3F2] dark:bg-rose-950/30 border-[#F3D7D4] dark:border-rose-800/60 hover:border-peppermint-300';
+                labelTone = 'text-peppermint-600 dark:text-rose-300';
                 typeLabel = 'GAME';
-                typeBg = 'bg-peppermint-100 dark:bg-peppermint-900/50 text-peppermint-700 dark:text-peppermint-300';
             } else if (itemType === 'livestream') {
-                cardTone = 'bg-purple-50/70 dark:bg-purple-950/30 border-purple-200 dark:border-purple-800/60 hover:border-purple-300';
-                iconClass = 'fa-video text-purple-600 dark:text-purple-400';
+                cardTone = 'bg-[#F5F0FE] dark:bg-purple-950/30 border-[#DFCFFA] dark:border-purple-800/60 hover:border-purple-300';
+                labelTone = 'text-purple-700 dark:text-purple-300';
                 typeLabel = 'LIVE STREAM';
-                typeBg = 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300';
             }
 
             const statusBadgeText = isPast ? 'DONE' : 'PENDING';
 
-            el.className = `p-3.5 rounded-xl border shadow-xs transition-all cursor-pointer ${cardTone} ${opacityClass}`;
+            el.className = `px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer ${cardTone} ${opacityClass}`;
 
             el.innerHTML = `
-                <div class="flex items-center justify-between mb-1">
-                    <span class="text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded ${typeBg}">${typeLabel}</span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-slate-400">${statusBadgeText}</span>
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-xs font-bold text-gingerbread-700 dark:text-slate-100 truncate">${safeTitle}</h4>
+                    <span class="text-[10px] font-bold uppercase tracking-wider shrink-0 ${isPast ? 'text-stone-400 dark:text-slate-400' : labelTone}">${statusBadgeText}</span>
                 </div>
-                <h4 class="text-xs font-bold text-stone-800 dark:text-slate-100 flex items-center gap-1.5 mt-1 font-fun truncate">
-                    <i class="fa-solid ${iconClass} shrink-0"></i>
-                    <span class="truncate">${safeTitle}</span>
-                </h4>
-                <div class="mt-1.5 text-[11px] ${isUrgent ? 'text-peppermint-600 font-semibold' : 'text-stone-500 dark:text-slate-400'} flex items-center gap-1">
-                    <i class="fa-regular fa-calendar text-peppermint-500"></i>
-                    <span>${displayDate}</span>
+                <div class="mt-1 flex items-center justify-between text-[11px] text-gingerbread-400 dark:text-slate-400">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider ${labelTone}">${typeLabel}</span>
+                    <span class="${isUrgent ? 'text-peppermint-600 font-semibold' : ''}">${displayDate}</span>
                 </div>
             `;
         } else {
@@ -400,45 +392,30 @@ window.renderOngoingEvents = () => {
 
             const progress = evt.progress || 0;
             const pFormatted = progress.toFixed(2);
-            const pBarClass = progress === 100
-                ? 'bg-evergreen-500'
-                : 'bg-gradient-to-r from-peppermint-500 to-amber-400';
             const assignsStr = (evt.assignees && evt.assignees.length > 0) ? evt.assignees.join(', ') : 'Unassigned';
             const cType = evt.campaignType || 'All';
             const isVIP = cType === 'VIP Retention';
 
-            const badgeClass = isVIP
-                ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200'
-                : 'bg-sky-100 dark:bg-sky-900/40 text-sky-800 dark:text-sky-200';
+            const labelClass = isVIP
+                ? 'text-[#9A6700] dark:text-amber-300'
+                : 'text-[#0F7A4D] dark:text-evergreen-300';
             const badgeText = isVIP ? 'VIP' : 'CAMPAIGN';
 
-            const iconMap = {
-                'Game Promotion': 'fa-trophy text-sky-600',
-                'Gambling Entertainment': 'fa-dice text-sky-600',
-                'Platform Feature': 'fa-rocket text-sky-600',
-                'User Growth & Acquisition': 'fa-chart-line text-sky-600',
-                'VIP Retention': 'fa-crown text-amber-500'
-            };
-            const taskIcon = iconMap[cType] || 'fa-bullhorn text-sky-600';
-
-            el.className = `p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-cream-200/90 dark:border-slate-700 hover:border-peppermint-300 dark:hover:border-peppermint-600 shadow-xs transition-all cursor-pointer ${opacityClass}`;
+            el.className = `p-3.5 rounded-xl bg-[#FAF6F0] dark:bg-slate-800/80 border border-[#EDE3D5] dark:border-slate-700 hover:border-peppermint-300 dark:hover:border-peppermint-600 transition-all cursor-pointer ${opacityClass}`;
 
             el.innerHTML = `
-                <div class="flex items-center justify-between gap-2 mb-1.5">
-                    <span class="text-[10px] font-bold tracking-wider uppercase ${badgeClass} px-2 py-0.5 rounded shrink-0">${badgeText}</span>
-                    <span class="text-xs font-bold text-gingerbread-600 dark:text-amber-300 font-fun truncate">${assignsStr}</span>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[10px] font-bold tracking-wider uppercase ${labelClass} shrink-0">${badgeText}</span>
+                    <span class="text-xs font-medium text-gingerbread-400 dark:text-slate-400 truncate">${assignsStr}</span>
                 </div>
-                <h4 class="text-xs font-bold text-stone-800 dark:text-slate-100 hover:text-peppermint-600 dark:hover:text-peppermint-400 transition-colors leading-snug">
-                    <i class="fa-solid ${taskIcon} mr-1 text-[11px]"></i>[${cType}] ${safeTitle}
+                <h4 class="text-xs font-bold text-gingerbread-700 dark:text-slate-100 hover:text-peppermint-600 dark:hover:text-peppermint-400 transition-colors leading-snug">
+                    [${cType}] ${safeTitle}
                 </h4>
-                <div class="mt-2.5 flex items-center justify-between text-[11px] text-stone-500 dark:text-slate-400">
-                    <span class="flex items-center gap-1 font-medium ${isUrgent ? 'text-peppermint-600 dark:text-peppermint-400 font-semibold' : ''}">
-                        <i class="fa-regular fa-calendar text-peppermint-500"></i> ${displayDate}
+                <div class="mt-2 flex items-center justify-between text-[11px]">
+                    <span class="${isUrgent ? 'text-peppermint-600 dark:text-peppermint-400 font-semibold' : 'text-gingerbread-400 dark:text-slate-400'}">
+                        ${displayDate}
                     </span>
-                    <span class="font-semibold ${progress > 0 ? 'text-stone-700 dark:text-slate-200' : 'text-stone-400 dark:text-slate-500'}">${pFormatted}%</span>
-                </div>
-                <div class="w-full bg-cream-200 dark:bg-slate-700 rounded-full h-1.5 mt-1.5 overflow-hidden">
-                    <div class="${pBarClass} h-1.5 rounded-full transition-all duration-500" style="width: ${progress}%"></div>
+                    <span class="font-semibold ${progress > 0 ? 'text-peppermint-600 dark:text-peppermint-400' : 'text-gingerbread-400 dark:text-slate-500'}">${pFormatted}%</span>
                 </div>
             `;
         }

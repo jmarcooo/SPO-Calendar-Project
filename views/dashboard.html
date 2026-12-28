@@ -1,121 +1,151 @@
-<div id="view-dashboard" class="space-y-6 block">
+<div id="view-dashboard" class="space-y-5 block">
+    <!-- Lunar 2027 Hero Theme Banner -->
+    <section class="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#8E1515] via-[#A61B1B] to-[#7D1111] px-6 py-5 sm:px-7 sm:py-6 shadow-festive border border-[#B82A2A]/40">
+        <!-- Decorative Golden Dragon Ribbon & Fire Goat Artwork (Right Side) -->
+        <svg class="pointer-events-none select-none absolute right-0 top-0 h-full w-[55%] max-w-[480px] opacity-90" viewBox="0 0 480 140" fill="none" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+            <defs>
+                <linearGradient id="bannerGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FDE89E" stop-opacity="0.92"/>
+                    <stop offset="55%" stop-color="#E5B14B" stop-opacity="0.88"/>
+                    <stop offset="100%" stop-color="#C28120" stop-opacity="0.78"/>
+                </linearGradient>
+                <linearGradient id="dragonRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#F6C866" stop-opacity="0"/>
+                    <stop offset="35%" stop-color="#E4A73E" stop-opacity="0.45"/>
+                    <stop offset="70%" stop-color="#F8D47C" stop-opacity="0.55"/>
+                    <stop offset="100%" stop-color="#C87E1A" stop-opacity="0.25"/>
+                </linearGradient>
+            </defs>
+            <!-- Subtle lattice background right -->
+            <g stroke="#F8D684" stroke-opacity="0.12" stroke-width="1">
+                <path d="M360 0 V140 M400 0 V140 M440 0 V140 M320 35 H480 M320 70 H480 M320 105 H480"/>
+            </g>
+            <!-- Golden sweeping dragon body / auspicious clouds -->
+            <path d="M35 135 C85 85, 130 15, 215 45 C270 65, 295 18, 355 28 C405 36, 435 12, 478 24" stroke="url(#dragonRibbon)" stroke-width="26" stroke-linecap="round" fill="none"/>
+            <path d="M55 132 C100 84, 145 25, 220 52 C272 70, 298 28, 356 36 C402 42, 432 22, 476 32" stroke="#FBE098" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+            <!-- Auspicious cloud spirals -->
+            <g fill="#F6E6D4" fill-opacity="0.22">
+                <path d="M210 74 C210 60 226 54 236 62 C243 52 260 54 264 66 C276 66 282 78 274 86 C268 92 256 90 250 86 C242 94 224 94 218 86 C212 86 208 81 210 74 Z"/>
+            </g>
+            <g stroke="#FBE098" stroke-opacity="0.35" stroke-width="1.6" fill="none">
+                <path d="M115 110 C125 90 152 88 158 104 C162 114 148 122 140 114 C135 108 140 100 147 102"/>
+                <path d="M185 118 C192 103 212 102 216 114 C219 122 208 128 202 121"/>
+            </g>
+            <!-- Stylized Golden Fire Goat Silhouette -->
+            <g transform="translate(300, 2)" fill="url(#bannerGold)">
+                <!-- Curved horns -->
+                <path d="M74 28 C66 10, 48 4, 34 12 C46 13, 56 20, 62 32 Z" opacity="0.95"/>
+                <path d="M84 26 C82 9, 68 1, 53 6 C64 9, 72 17, 75 29 Z" opacity="0.8"/>
+                <!-- Head, ears & beard -->
+                <path d="M62 31 C56 30, 49 34, 46 39 C51 40, 56 39, 60 37 L55 50 C52 55, 53 60, 58 62 L63 63 C61 68, 63 74, 68 77 C68 71, 70 67, 74 64 L82 62 C88 59, 92 50, 90 41 C88 33, 80 28, 72 29 Z"/>
+                <!-- Neck & Body -->
+                <path d="M75 56 C88 58, 108 66, 126 68 C144 70, 156 80, 162 96 C168 112, 166 128, 162 140 L144 140 C145 126, 144 114, 138 108 C126 112, 104 114, 92 108 C88 120, 86 130, 84 140 L66 140 C68 124, 70 106, 68 92 C66 80, 68 65, 75 56 Z"/>
+                <!-- Flame accent tail -->
+                <path d="M158 84 C168 76, 174 66, 170 56 C165 65, 157 70, 151 74 Z" opacity="0.85"/>
+            </g>
+        </svg>
+
+        <div class="relative z-10 max-w-2xl">
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FDF5DC] text-[#9A1717] text-[11px] font-bold tracking-wide shadow-2xs">
+                    丁未 &middot; 2027
+                </span>
+                <span class="text-xs text-amber-100/90 font-medium">Spring Festival Rollout</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-2 leading-snug">
+                Year of the Fire Goat &amp; Golden Dragon
+            </h2>
+            <p id="banner-rollout-sub" class="text-xs text-red-100/85 mt-1 font-medium">
+                Campaigns &amp; Lunar New Year games scheduled across Manila GMT+8
+            </p>
+        </div>
+    </section>
+
     <!-- KPI Stat Metric Cards -->
     <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4" id="stats-container" data-purpose="kpi-metrics-row">
         <!-- Card 1: Total Active Tasks -->
-        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-5 border border-cream-200/90 dark:border-slate-700 shadow-festive relative overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform duration-200">
-            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-peppermint-100/50 dark:bg-peppermint-900/20 rounded-full blur-xl pointer-events-none"></div>
-            <div class="flex justify-between items-start gap-2">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold text-stone-500 dark:text-slate-400 tracking-wide uppercase font-fun truncate">Total Active Tasks (<span class="stat-month-label"></span>)</p>
-                    <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-stone-800 dark:text-white font-fun tracking-tight" id="stat-total">0</span>
-                        <span class="text-xs font-semibold text-peppermint-600 dark:text-peppermint-300 bg-peppermint-50 dark:bg-peppermint-900/40 border border-peppermint-200 dark:border-peppermint-800 px-2 py-0.5 rounded-full">scheduled</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-peppermint-100 dark:bg-peppermint-900/40 text-peppermint-600 dark:text-peppermint-400 flex items-center justify-center text-base shadow-inner shrink-0">
-                    <i class="fa-solid fa-list-check"></i>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-[#EAE0D2] dark:border-slate-700 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
+            <div>
+                <p class="text-[11px] font-semibold text-gingerbread-400 dark:text-slate-400 tracking-wider uppercase truncate">Total Active Tasks <span class="sr-only">(<span class="stat-month-label"></span>)</span></p>
+                <div class="flex items-center gap-2.5 mt-2.5">
+                    <span class="text-3xl font-extrabold text-gingerbread-700 dark:text-white tracking-tight leading-none" id="stat-total">0</span>
+                    <span class="text-[11px] font-semibold text-peppermint-600 dark:text-peppermint-300 bg-peppermint-100 dark:bg-peppermint-900/40 px-2.5 py-0.5 rounded-full">scheduled</span>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-cream-200/70 dark:border-slate-700 flex items-center text-[11px] text-stone-500 dark:text-slate-400">
-                <span class="text-peppermint-600 dark:text-peppermint-400 font-bold mr-1.5" id="stat-total-badge"><i class="fa-solid fa-arrow-trend-up"></i> Active</span>
-                <span id="stat-total-sub" class="truncate">scheduled this cycle</span>
-            </div>
+            <p class="mt-3 text-xs text-gingerbread-400 dark:text-slate-400 truncate" id="stat-total-sub">scheduled this cycle</p>
         </div>
 
         <!-- Card 2: Ongoing Tasks -->
-        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-5 border border-cream-200/90 dark:border-slate-700 shadow-festive relative overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform duration-200">
-            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-amber-100/60 dark:bg-amber-900/20 rounded-full blur-xl pointer-events-none"></div>
-            <div class="flex justify-between items-start gap-2">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold text-stone-500 dark:text-slate-400 tracking-wide uppercase font-fun truncate">Ongoing Tasks (<span class="stat-month-label"></span>)</p>
-                    <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-stone-800 dark:text-white font-fun tracking-tight" id="stat-progress">0</span>
-                        <span class="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/40 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-full">in progress</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center text-base shadow-inner shrink-0">
-                    <i class="fa-solid fa-hourglass-half"></i>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-[#EAE0D2] dark:border-slate-700 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
+            <div>
+                <p class="text-[11px] font-semibold text-gingerbread-400 dark:text-slate-400 tracking-wider uppercase truncate">Ongoing Tasks <span class="sr-only">(<span class="stat-month-label"></span>)</span></p>
+                <div class="flex items-center gap-2.5 mt-2.5">
+                    <span class="text-3xl font-extrabold text-gingerbread-700 dark:text-white tracking-tight leading-none" id="stat-progress">0</span>
+                    <span class="text-[11px] font-semibold text-[#9A6700] dark:text-amber-300 bg-[#FEF1CC] dark:bg-amber-900/40 px-2.5 py-0.5 rounded-full">in progress</span>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-cream-200/70 dark:border-slate-700 flex items-center text-[11px] text-stone-500 dark:text-slate-400">
-                <span class="text-amber-600 dark:text-amber-400 font-bold mr-1.5">⚡ Priority</span>
-                <span id="stat-progress-sub" class="truncate">in active sprint</span>
-            </div>
+            <p class="mt-3 text-xs text-gingerbread-400 dark:text-slate-400 truncate" id="stat-progress-sub">in active sprint</p>
         </div>
 
         <!-- Card 3: Completed Tasks -->
-        <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl p-5 border border-cream-200/90 dark:border-slate-700 shadow-festive relative overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform duration-200">
-            <div class="absolute -right-4 -bottom-4 w-20 h-20 bg-evergreen-100/50 dark:bg-evergreen-900/20 rounded-full blur-xl pointer-events-none"></div>
-            <div class="flex justify-between items-start gap-2">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold text-stone-500 dark:text-slate-400 tracking-wide uppercase font-fun truncate">Completed (<span class="stat-month-label"></span>)</p>
-                    <div class="flex items-baseline gap-2 mt-2">
-                        <span class="text-3xl font-extrabold text-stone-800 dark:text-white font-fun tracking-tight" id="stat-completed">0</span>
-                        <span class="text-xs font-semibold text-evergreen-700 dark:text-evergreen-300 bg-evergreen-50 dark:bg-evergreen-900/40 border border-evergreen-200 dark:border-evergreen-800 px-2 py-0.5 rounded-full">finalized</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-evergreen-100 dark:bg-evergreen-900/40 text-evergreen-600 dark:text-evergreen-400 flex items-center justify-center text-base shadow-inner shrink-0">
-                    <i class="fa-solid fa-circle-check"></i>
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-[#EAE0D2] dark:border-slate-700 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
+            <div>
+                <p class="text-[11px] font-semibold text-gingerbread-400 dark:text-slate-400 tracking-wider uppercase truncate">Completed <span class="sr-only">(<span class="stat-month-label"></span>)</span></p>
+                <div class="flex items-center gap-2.5 mt-2.5">
+                    <span class="text-3xl font-extrabold text-gingerbread-700 dark:text-white tracking-tight leading-none" id="stat-completed">0</span>
+                    <span class="text-[11px] font-semibold text-evergreen-600 dark:text-evergreen-300 bg-evergreen-100 dark:bg-evergreen-900/40 px-2.5 py-0.5 rounded-full">finalized</span>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-cream-200/70 dark:border-slate-700 flex items-center text-[11px] text-stone-500 dark:text-slate-400">
-                <span id="stat-completed-sub" class="text-stone-400 dark:text-slate-400 truncate">Ready for festive launch</span>
-            </div>
+            <p class="mt-3 text-xs text-gingerbread-400 dark:text-slate-400 truncate" id="stat-completed-sub">Ready for CNY rollout</p>
         </div>
 
-        <!-- Card 4: Available Budget -->
-        <div class="bg-gradient-to-br from-cream-50 to-amber-50/60 dark:from-slate-800 dark:to-amber-950/30 rounded-2xl p-5 border border-amber-200/80 dark:border-amber-800/60 shadow-festive relative overflow-hidden flex flex-col justify-between group hover:-translate-y-0.5 transition-transform duration-200">
-            <div class="flex justify-between items-start gap-2">
-                <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                        <p class="text-xs font-semibold text-stone-500 dark:text-slate-400 tracking-wide uppercase font-fun">Available Budget <span class="sr-only">(<span id="stat-budget-month-label"></span>)</span></p>
-                        <span class="text-[10px] font-bold bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-1.5 py-0.5 rounded uppercase" id="stat-budget-currency">PHP</span>
-                    </div>
-                    <div class="mt-2">
-                        <span class="text-2xl lg:text-3xl font-extrabold text-gingerbread-700 dark:text-amber-200 font-fun tracking-tight" id="stat-budget">₱0.00</span>
-                    </div>
-                </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-base shadow-md shadow-amber-500/30 shrink-0">
-                    <i class="fa-solid fa-gift"></i>
+        <!-- Card 4: Available Budget (Imperial Hongbao Gold) -->
+        <div class="bg-gradient-to-br from-[#FFF9E3] to-[#FDEEC4] dark:from-slate-800 dark:to-amber-950/40 rounded-2xl p-5 border border-[#EBD28C] dark:border-amber-700/60 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
+            <div>
+                <p class="text-[11px] font-bold text-[#7D5E18] dark:text-amber-300 tracking-wider uppercase truncate">
+                    Available Budget &middot; <span id="stat-budget-currency">PHP</span>
+                    <span class="sr-only">(<span id="stat-budget-month-label"></span>)</span>
+                </p>
+                <div class="mt-2.5">
+                    <span class="text-2xl lg:text-[26px] font-extrabold text-gingerbread-700 dark:text-amber-100 tracking-tight leading-none" id="stat-budget">₱0.00</span>
                 </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-amber-200/60 dark:border-amber-800/40 flex items-center justify-between gap-2 text-[11px]">
-                <span class="text-stone-500 dark:text-slate-400 truncate">Limit: <span id="stat-budget-limit">₱0.00</span></span>
-                <span class="font-bold text-evergreen-600 dark:text-evergreen-300 bg-evergreen-50 dark:bg-evergreen-900/40 px-2 py-0.5 rounded-full border border-evergreen-200 dark:border-evergreen-800 shrink-0" id="stat-budget-pct">0% remaining</span>
+            <div class="mt-3 flex items-center justify-between gap-2 text-xs">
+                <span class="text-[#7D5E18]/80 dark:text-slate-400 truncate">Limit <span id="stat-budget-limit">₱0.00</span></span>
+                <span class="font-bold text-evergreen-600 dark:text-evergreen-300 shrink-0" id="stat-budget-pct">0% left</span>
             </div>
         </div>
     </section>
 
     <!-- Main Grid Container (Calendar + Events Sidebar) -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <!-- Monthly Interactive Calendar Section (8 of 12 cols) -->
-        <section class="xl:col-span-8 bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 shadow-festive p-5 flex flex-col" id="calendar-view" data-purpose="calendar-main-view">
+        <section class="xl:col-span-8 bg-white dark:bg-slate-800 rounded-2xl border border-[#EAE0D2] dark:border-slate-700 shadow-festive p-5 flex flex-col" id="calendar-view" data-purpose="calendar-main-view">
             <!-- Calendar Navigation & Filter Toolbar -->
-            <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-cream-200 dark:border-slate-700">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4">
                 <!-- Month Navigator -->
                 <div class="flex items-center gap-3 flex-wrap">
-                    <h2 class="text-xl font-extrabold text-gingerbread-700 dark:text-amber-100 font-fun flex items-center gap-2">
-                        <i class="fa-solid fa-holly-berry text-peppermint-500 text-base"></i>
+                    <h2 class="text-xl font-extrabold text-gingerbread-700 dark:text-amber-100 tracking-tight">
                         <span id="calendar-month-year">Month Year</span>
                     </h2>
-                    <div class="inline-flex rounded-xl bg-cream-100 dark:bg-slate-900 p-0.5 border border-cream-200 dark:border-slate-700">
-                        <button type="button" onclick="changeMonth(-1)" class="w-7 h-7 flex items-center justify-center rounded-lg text-stone-500 dark:text-slate-400 hover:text-gingerbread-700 dark:hover:text-white hover:bg-cream-50 dark:hover:bg-slate-800 transition-colors" title="Previous Month">
-                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                    <div class="inline-flex items-center rounded-full bg-white dark:bg-slate-900 px-1 py-0.5 border border-[#E5DACB] dark:border-slate-700 shadow-2xs">
+                        <button type="button" onclick="changeMonth(-1)" class="w-6 h-6 flex items-center justify-center rounded-full text-gingerbread-500 dark:text-slate-400 hover:text-peppermint-600 dark:hover:text-white hover:bg-cream-100 dark:hover:bg-slate-800 transition-colors" title="Previous Month">
+                            <i class="fa-solid fa-chevron-left text-[10px]"></i>
                         </button>
-                        <button type="button" onclick="resetToToday()" class="px-2.5 h-7 flex items-center justify-center rounded-lg text-xs font-semibold text-stone-700 dark:text-slate-200 hover:bg-cream-50 dark:hover:bg-slate-800 transition-colors">
+                        <button type="button" onclick="resetToToday()" class="px-2.5 h-6 flex items-center justify-center rounded-full text-xs font-semibold text-gingerbread-700 dark:text-slate-200 hover:bg-cream-100 dark:hover:bg-slate-800 transition-colors">
                             Today
                         </button>
-                        <button type="button" onclick="changeMonth(1)" class="w-7 h-7 flex items-center justify-center rounded-lg text-stone-500 dark:text-slate-400 hover:text-gingerbread-700 dark:hover:text-white hover:bg-cream-50 dark:hover:bg-slate-800 transition-colors" title="Next Month">
-                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <button type="button" onclick="changeMonth(1)" class="w-6 h-6 flex items-center justify-center rounded-full text-gingerbread-500 dark:text-slate-400 hover:text-peppermint-600 dark:hover:text-white hover:bg-cream-100 dark:hover:bg-slate-800 transition-colors" title="Next Month">
+                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
                         </button>
                     </div>
                 </div>
 
                 <!-- Filter Dropdowns -->
-                <div class="flex flex-wrap items-center gap-3">
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <span class="text-stone-500 dark:text-slate-400 font-semibold">Type:</span>
-                        <select id="global-type-filter" onchange="setGlobalTypeFilter(this.value)" class="text-xs bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-700 rounded-lg py-1.5 pl-2.5 pr-7 focus:ring-peppermint-500 focus:border-peppermint-500 text-stone-700 dark:text-slate-200 font-medium cursor-pointer">
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="inline-flex items-center gap-1 bg-[#FAF6F0] dark:bg-slate-900 border border-[#E5DACB] dark:border-slate-700 rounded-full pl-2.5 pr-1 py-0.5 text-xs">
+                        <span class="text-gingerbread-400 dark:text-slate-400 font-medium shrink-0">Type:</span>
+                        <select id="global-type-filter" onchange="setGlobalTypeFilter(this.value)" class="text-xs bg-transparent border-0 py-1 pl-0.5 pr-5 max-w-[105px] truncate focus:ring-0 text-gingerbread-700 dark:text-slate-200 font-semibold cursor-pointer">
                             <option value="All">All Types</option>
                             <option value="task">Tasks</option>
                             <option value="event">Offline Events</option>
@@ -123,10 +153,10 @@
                             <option value="livestream">Live Stream Events</option>
                         </select>
                     </div>
-                    <div class="flex items-center gap-1.5 text-xs">
-                        <span class="text-stone-500 dark:text-slate-400 font-semibold">Category:</span>
-                        <select id="global-category-filter" onchange="setGlobalCategoryFilter(this.value)" class="text-xs bg-cream-100 dark:bg-slate-900 border border-cream-200 dark:border-slate-700 rounded-lg py-1.5 pl-2.5 pr-7 focus:ring-peppermint-500 focus:border-peppermint-500 text-stone-700 dark:text-slate-200 font-medium cursor-pointer">
-                            <option value="All">All Categories</option>
+                    <div class="inline-flex items-center gap-1 bg-[#FAF6F0] dark:bg-slate-900 border border-[#E5DACB] dark:border-slate-700 rounded-full pl-2.5 pr-1 py-0.5 text-xs">
+                        <span class="text-gingerbread-400 dark:text-slate-400 font-medium shrink-0">Category:</span>
+                        <select id="global-category-filter" onchange="setGlobalCategoryFilter(this.value)" class="text-xs bg-transparent border-0 py-1 pl-0.5 pr-5 max-w-[95px] truncate focus:ring-0 text-gingerbread-700 dark:text-slate-200 font-semibold cursor-pointer">
+                            <option value="All">All</option>
                             <option value="Game Promotion">Game Promotion</option>
                             <option value="Platform Feature">Platform Feature</option>
                             <option value="Gambling Entertainment">Gambling Entertainment</option>
@@ -138,62 +168,62 @@
             </div>
 
             <!-- Calendar Grid -->
-            <div class="mt-4 overflow-x-auto">
+            <div class="overflow-x-auto">
                 <div class="min-w-[680px]">
-                    <div class="grid grid-cols-7 text-center font-fun text-xs text-gingerbread-600 dark:text-amber-200/80 border border-cream-200 dark:border-slate-700 rounded-t-xl bg-cream-100/70 dark:bg-slate-900/60 overflow-hidden">
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Sun</div>
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Mon</div>
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Tue</div>
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Wed</div>
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Thu</div>
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Fri</div>
-                        <div class="py-2.5 uppercase tracking-wider font-semibold">Sat</div>
+                    <div class="grid grid-cols-7 text-center text-[11px] text-[#8C3A32] dark:text-amber-200/80 border border-[#EFE2DC] dark:border-slate-700 rounded-t-xl bg-lunar-blush dark:bg-slate-900/70 overflow-hidden">
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Sun</div>
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Mon</div>
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Tue</div>
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Wed</div>
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Thu</div>
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Fri</div>
+                        <div class="py-2.5 uppercase tracking-wider font-bold">Sat</div>
                     </div>
-                    <div id="calendar-grid" class="flex flex-col divide-y divide-cream-200 dark:divide-slate-700 border-l border-r border-b border-cream-200 dark:border-slate-700 rounded-b-xl overflow-hidden bg-cream-50/40 dark:bg-slate-800">
+                    <div id="calendar-grid" class="flex flex-col divide-y divide-[#EFE7DC] dark:divide-slate-700 border-l border-r border-b border-[#EFE7DC] dark:border-slate-700 rounded-b-xl overflow-hidden bg-white dark:bg-slate-800">
                         <!-- Dynamically generated weeks & days -->
                     </div>
                 </div>
             </div>
 
             <!-- Calendar Footer Legend -->
-            <div class="mt-4 pt-3 border-t border-cream-200 dark:border-slate-700 flex flex-wrap items-center justify-between text-xs text-stone-500 dark:text-slate-400 gap-2">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-md bg-sky-200 inline-block border border-sky-300"></span> Campaigns
+            <div class="mt-4 pt-3 flex flex-wrap items-center justify-between text-xs text-gingerbread-500 dark:text-slate-400 gap-2">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#0F7A4D] inline-block"></span> Campaigns
                     </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-md bg-rose-200 inline-block border border-rose-300"></span> Games
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#B11E1E] inline-block"></span> Games
                     </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-md bg-amber-200 inline-block border border-amber-300"></span> VIP
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#9A6700] inline-block"></span> VIP
                     </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-md bg-purple-200 inline-block border border-purple-300"></span> Live Streams
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#7C3AED] inline-block"></span> Live Streams
                     </span>
-                    <span class="flex items-center gap-1.5">
-                        <span class="w-3 h-3 rounded-md bg-evergreen-200 inline-block border border-evergreen-300"></span> Offline Event
+                    <span class="flex items-center gap-1.5 font-medium">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#0D9488] inline-block"></span> Offline Event
                     </span>
                 </div>
-                <span class="text-gingerbread-600 dark:text-amber-300 font-fun font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-cookie"></i> All dates GMT+8 (Manila)
+                <span class="text-gingerbread-400 dark:text-slate-400 font-medium">
+                    GMT+8 (Manila)
                 </span>
             </div>
         </section>
 
         <!-- Right Events & Tasks Sidebar (4 of 12 cols) -->
         <section class="xl:col-span-4" data-purpose="events-and-tasks-sidebar">
-            <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl border border-cream-200 dark:border-slate-700 shadow-festive flex flex-col sticky top-4 max-h-[calc(100vh-8.5rem)] overflow-hidden">
-                <div class="p-5 pb-4 border-b border-cream-200 dark:border-slate-700 flex items-center justify-between gap-2 shrink-0">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-[#EAE0D2] dark:border-slate-700 shadow-festive flex flex-col sticky top-4 max-h-[calc(100vh-8.5rem)] overflow-hidden">
+                <div class="p-5 pb-4 flex items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2 min-w-0">
-                        <h3 class="font-fun font-bold text-gingerbread-700 dark:text-amber-100 text-lg truncate">Events &amp; Tasks</h3>
-                        <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-xs font-bold px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-amber-700/60 shrink-0" id="ongoing-count">0</span>
+                        <h3 class="font-extrabold text-gingerbread-700 dark:text-amber-100 text-base sm:text-lg truncate">Events &amp; Tasks</h3>
+                        <span class="bg-[#FEF1CC] dark:bg-amber-900/40 text-[#8E5B08] dark:text-amber-200 text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0" id="ongoing-count">0</span>
                     </div>
-                    <button type="button" onclick="openTypeModal()" class="bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 text-white font-fun font-bold text-xs px-3.5 py-2 rounded-xl shadow-md shadow-peppermint-500/20 flex items-center gap-1.5 transition-all transform active:scale-95 shrink-0">
-                        <i class="fa-solid fa-plus"></i>
+                    <button type="button" onclick="openTypeModal()" class="bg-peppermint-500 hover:bg-peppermint-600 text-white font-semibold text-xs px-3.5 py-2 rounded-full shadow-xs flex items-center gap-1.5 transition-all transform active:scale-95 shrink-0">
+                        <i class="fa-solid fa-plus text-[10px]"></i>
                         <span>New Event</span>
                     </button>
                 </div>
-                <div class="p-4 flex-1 overflow-y-auto space-y-3" id="ongoing-events-list">
+                <div class="px-4 pb-4 flex-1 overflow-y-auto space-y-2.5" id="ongoing-events-list">
                     <div class="text-center text-stone-500 dark:text-slate-400 py-8 text-sm">Loading events...</div>
                 </div>
             </div>
