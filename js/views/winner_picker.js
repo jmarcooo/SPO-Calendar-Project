@@ -919,8 +919,8 @@ function renderRound2BudgetBar() {
     if (progEl) {
         progEl.style.width = `${Math.min(100, Math.max(0, pct))}%`;
         progEl.className = isOver
-            ? 'h-full bg-gradient-to-r from-peppermint-500 to-rose-600 rounded-full transition-all duration-200'
-            : 'h-full bg-gradient-to-r from-evergreen-500 to-amber-500 rounded-full transition-all duration-200';
+            ? 'h-full bg-peppermint-500 rounded-full transition-all duration-200'
+            : 'h-full bg-evergreen-500 rounded-full transition-all duration-200';
     }
     if (pctEl) {
         pctEl.innerText = isOver ? `${pct}% (Over!)` : `${pct}%`;
@@ -1022,7 +1022,7 @@ function renderRoundActionBar() {
                     <span>Tip: Click a card's text to toggle Eligible (auto-syncs to Round 2)</span>
                 </span>
             </div>
-            <button type="button" onclick="window.wpSwitchRound(2)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
+            <button type="button" onclick="window.wpSwitchRound(2)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-peppermint-500 hover:bg-peppermint-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
                 <span>Prize Distribution (${eligibleCount})</span>
                 <i class="fa-solid fa-arrow-right"></i>
             </button>
@@ -1046,7 +1046,7 @@ function renderRoundActionBar() {
                     </button>
                 </div>
             </div>
-            <button type="button" onclick="window.wpSwitchRound(3)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
+            <button type="button" onclick="window.wpSwitchRound(3)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-fun font-bold text-white bg-peppermint-500 hover:bg-peppermint-600 shadow-md shadow-peppermint-500/20 transition-all transform active:scale-95">
                 <span>Winners Summary (${winners.length})</span>
                 <i class="fa-solid fa-arrow-right"></i>
             </button>
@@ -1931,7 +1931,7 @@ function renderRound3Summary(grid, showingEl, paginationEl) {
                     Assign prize amounts in <strong>Round 2: Prize Distribution</strong> and winners will appear here automatically with their total payout ready to export.
                 </p>
                 <div>
-                    <button type="button" onclick="window.wpSwitchRound(2)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-fun font-bold text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 shadow-md transition-all">
+                    <button type="button" onclick="window.wpSwitchRound(2)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-fun font-bold text-white bg-peppermint-500 hover:bg-peppermint-600 shadow-md transition-all">
                         <i class="fa-solid fa-coins"></i>
                         <span>Go to Prize Distribution</span>
                     </button>
@@ -1976,7 +1976,7 @@ function renderRound3Summary(grid, showingEl, paginationEl) {
                 <td class="px-3.5 py-3 whitespace-nowrap">${rankBadge}</td>
                 <td class="px-3.5 py-3">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-peppermint-500 to-amber-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                        <div class="w-7 h-7 rounded-lg bg-peppermint-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                             ${esc(w.creator.charAt(0).toUpperCase())}
                         </div>
                         <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate max-w-[240px]" title="${esc(w.creator)}">${esc(w.creator)}</span>

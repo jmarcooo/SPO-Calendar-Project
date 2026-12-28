@@ -362,12 +362,12 @@
     <!-- Type Selection Modal -->
     <div id="type-modal" class="fixed inset-0 bg-stone-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border border-cream-200 dark:border-slate-700 max-w-sm w-full p-6 text-center transform transition-all">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-peppermint-500 to-amber-500 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-peppermint-500/20">
+            <div class="w-11 h-11 rounded-2xl bg-peppermint-500 text-white flex items-center justify-center mx-auto mb-3 shadow-md shadow-peppermint-500/20">
                 <i class="fa-solid fa-wand-magic-sparkles text-lg"></i>
             </div>
             <h3 class="text-lg font-bold font-fun text-gingerbread-700 dark:text-amber-100 mb-4">Create New...</h3>
             <div class="space-y-2.5">
-                <button onclick="selectEventType('task')" class="w-full flex items-center justify-center px-4 py-3 text-sm font-fun font-semibold rounded-xl shadow-sm text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 transition-all">
+                <button onclick="selectEventType('task')" class="w-full flex items-center justify-center px-4 py-3 text-sm font-fun font-semibold rounded-xl shadow-sm text-white bg-peppermint-500 hover:bg-peppermint-600 transition-all">
                     <i class="fa-solid fa-list-check mr-2"></i> Content Task
                 </button>
                 <button onclick="selectEventType('event')" class="w-full flex items-center justify-center px-4 py-3 text-sm font-fun font-semibold rounded-xl shadow-xs text-evergreen-800 dark:text-evergreen-200 bg-evergreen-100 dark:bg-evergreen-900/40 border border-evergreen-200 dark:border-evergreen-700/60 hover:bg-evergreen-200/70 transition-all">
@@ -411,7 +411,7 @@
             </div>
             <div class="px-6 py-4 border-t border-cream-200 dark:border-slate-700 flex justify-end space-x-3 bg-cream-100/80 dark:bg-slate-800/90 shrink-0">
                 <button type="button" onclick="closeQuickLinkModal()" class="bg-white dark:bg-slate-800 py-2 px-4 border border-cream-300 dark:border-slate-600 rounded-xl shadow-xs text-sm font-medium text-gingerbread-700 dark:text-slate-300 hover:bg-cream-200/60 dark:hover:bg-slate-700">Cancel</button>
-                <button type="button" onclick="saveQuickLink(event)" class="bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-ql-btn">Save</button>
+                <button type="button" onclick="saveQuickLink(event)" class="bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-ql-btn">Save</button>
             </div>
         </div>
     </div>
@@ -474,7 +474,7 @@
             <div class="px-6 py-4 border-t border-cream-200 dark:border-slate-700 flex justify-end space-x-3 bg-cream-100/80 dark:bg-slate-800/90 shrink-0">
                 <button type="button" id="delete-btn" style="display: none;" onclick="deleteTask(document.getElementById('event-id').value)" class="bg-peppermint-50 text-peppermint-700 hover:bg-peppermint-100 py-2 px-4 border border-peppermint-200 rounded-xl shadow-xs text-sm font-medium mr-auto">Delete</button>
                 <button type="button" onclick="closeAddModal()" class="bg-white dark:bg-slate-800 py-2 px-4 border border-cream-300 dark:border-slate-600 rounded-xl shadow-xs text-sm font-medium text-gingerbread-700 dark:text-slate-300 hover:bg-cream-200/60 dark:hover:bg-slate-700">Cancel</button>
-                <button type="button" onclick="saveEvent(event)" class="bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-btn">Save</button>
+                <button type="button" onclick="saveEvent(event)" class="bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-btn">Save</button>
             </div>
         </div>
     </div>
@@ -528,7 +528,7 @@
             </div>
             <div class="px-6 py-4 border-t border-cream-200 dark:border-slate-700 flex justify-end space-x-3 bg-cream-100/80 dark:bg-slate-800/90 shrink-0">
                 <button type="button" onclick="closeBudgetModal()" class="bg-white dark:bg-slate-800 py-2 px-4 border border-cream-300 dark:border-slate-600 rounded-xl shadow-xs text-sm font-medium text-gingerbread-700 dark:text-slate-300 hover:bg-cream-200/60 dark:hover:bg-slate-700">Cancel</button>
-                <button type="button" onclick="saveBudgetEntry(event)" class="bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-budget-btn">Save Entry</button>
+                <button type="button" onclick="saveBudgetEntry(event)" class="bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-budget-btn">Save Entry</button>
             </div>
         </div>
     </div>
@@ -548,7 +548,7 @@
                 <span id="drawer-progress-text" class="text-lg font-bold text-peppermint-600 dark:text-peppermint-400">0.00%</span>
             </div>
             <div class="w-full bg-cream-200/70 rounded-full h-2.5">
-                <div id="drawer-progress-bar" class="bg-gradient-to-r from-peppermint-500 to-amber-400 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                <div id="drawer-progress-bar" class="bg-peppermint-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
             </div>
         </div>
         <div class="p-6 flex-1 overflow-y-auto bg-white dark:bg-slate-800">
@@ -729,7 +729,7 @@
                 <button type="button" onclick="closePinActionModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-xl text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </button>
-                <button type="button" onclick="window.savePinAction()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pa-btn">
+                <button type="button" onclick="window.savePinAction()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pa-btn">
                     Save
                 </button>
             </div>
@@ -848,7 +848,7 @@
                 <button type="button" onclick="closePinRequestModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-xl text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </button>
-                <button type="submit" form="pin-request-form" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pr-btn">
+                <button type="submit" form="pin-request-form" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pr-btn">
                     Save Pin Settings
                 </button>
             </div>
@@ -912,7 +912,7 @@
                             <div class="flex flex-wrap mb-1" id="dt-hashtags-container"></div>
                             <div class="flex mt-1">
                                 <input type="text" id="dt-hashtag-input" placeholder="Type hashtag and press Enter or Add" onkeydown="if(event.key === 'Enter') { event.preventDefault(); window.addDTHashtag(); }" class="dark:bg-slate-800 dark:text-white dark:border-slate-600 block w-full border border-cream-300 dark:border-slate-600 rounded-l-xl shadow-md py-2 px-3 sm:text-sm">
-                                <button type="button" onclick="window.addDTHashtag()" class="bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 text-white px-3.5 py-2 rounded-r-xl transition-all"><i class="fa-solid fa-plus"></i></button>
+                                <button type="button" onclick="window.addDTHashtag()" class="bg-peppermint-500 hover:bg-peppermint-600 text-white px-3.5 py-2 rounded-r-xl transition-all"><i class="fa-solid fa-plus"></i></button>
                             </div>
                         </div>
                         <div>
@@ -932,7 +932,7 @@
                 <button type="button" onclick="closeDailyTaskModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-xl text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </button>
-                <button type="button" onclick="window.saveDailyTask()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors">
+                <button type="button" onclick="window.saveDailyTask()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors">
                     Submit Request
                 </button>
             </div>
@@ -1065,7 +1065,7 @@
                 <button type="button" onclick="closeCWRequestModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-xl text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </button>
-                <button type="button" onclick="window.saveCWRequest()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-cwr-btn">
+                <button type="button" onclick="window.saveCWRequest()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-cwr-btn">
                     Save Request
                 </button>
             </div>
@@ -1140,7 +1140,7 @@
                 <button type="button" onclick="closePDRequestModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-xl text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </button>
-                <button type="button" onclick="window.savePDRequest()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pdr-btn">
+                <button type="button" onclick="window.savePDRequest()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pdr-btn">
                     Save Request
                 </button>
             </div>
@@ -1370,7 +1370,7 @@
                 <button type="button" onclick="closePDCompleteModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 shadow-sm text-sm font-medium rounded-xl text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 transition-colors">
                     Cancel
                 </button>
-                <button type="button" onclick="savePDComplete()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pdc-btn">
+                <button type="button" onclick="savePDComplete()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors" id="save-pdc-btn">
                     Complete Request
                 </button>
             </div>
@@ -1405,7 +1405,7 @@
                 </select>
             </div>
             <div class="px-6 py-4 bg-cream-100/80 dark:bg-slate-800/90 border-t border-cream-200 dark:border-slate-700 flex justify-end shrink-0">
-                <button type="button" onclick="saveUserProfile()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors w-full">
+                <button type="button" onclick="saveUserProfile()" class="px-4 py-2 border border-transparent shadow-xs text-sm font-medium rounded-xl text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 transition-colors w-full">
                     Save Profile
                 </button>
             </div>
@@ -1454,7 +1454,7 @@
                 </div>
                 <div class="flex justify-end pt-4 space-x-3 border-t border-cream-200/70">
                     <button type="button" onclick="window.closeSMSModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 rounded-xl text-sm font-medium text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 focus:outline-none transition-colors">Cancel</button>
-                    <button type="submit" class="px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 focus:outline-none transition-colors ">Save Request</button>
+                    <button type="submit" class="px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 focus:outline-none transition-colors ">Save Request</button>
                 </div>
             </form>
         </div>
@@ -1494,7 +1494,7 @@
 
                 <div class="flex justify-end space-x-3 pt-5 border-t border-cream-200/70 mt-6">
                     <button type="button" onclick="window.closeSMSCompleteModal()" class="px-4 py-2 border border-cream-300 dark:border-slate-600 rounded-xl text-sm font-medium text-gingerbread-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-cream-200/60 dark:hover:bg-slate-700 focus:outline-none transition-colors">Cancel</button>
-                    <button type="submit" class="px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 focus:outline-none transition-colors">Confirm Completion</button>
+                    <button type="submit" class="px-4 py-2 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 focus:outline-none transition-colors">Confirm Completion</button>
                 </div>
             </form>
         </div>
@@ -1630,7 +1630,7 @@
         <!-- Footer -->
         <div class="px-6 py-4 border-t border-cream-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex justify-end gap-3 sticky bottom-0">
             <button type="button" onclick="window.closeGameDrawer()" class="px-4 py-2 bg-white dark:bg-slate-800 border border-cream-300 dark:border-slate-600 rounded-lg text-sm font-medium text-gingerbread-700 dark:text-slate-300 hover:bg-cream-200/60 dark:hover:bg-slate-700 shadow-sm transition-colors">Cancel</button>
-            <button type="button" onclick="window.saveGameDrawer()" class="px-4 py-2 bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 border border-transparent rounded-lg text-sm font-medium text-white  shadow-sm transition-colors flex items-center"><i class="fa-solid fa-check mr-2"></i>Save Settings</button>
+            <button type="button" onclick="window.saveGameDrawer()" class="px-4 py-2 bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 border border-transparent rounded-lg text-sm font-medium text-white  shadow-sm transition-colors flex items-center"><i class="fa-solid fa-check mr-2"></i>Save Settings</button>
         </div>
     </div>
 
@@ -1675,7 +1675,7 @@
             </div>
             <div class="px-6 py-4 border-t border-cream-200 dark:border-slate-700 flex justify-end space-x-3 bg-cream-100/80 dark:bg-slate-800/90 shrink-0">
                 <button type="button" onclick="window.closeSPOTeamPostModal()" class="bg-white dark:bg-slate-800 py-2 px-4 border border-cream-300 dark:border-slate-600 rounded-xl shadow-xs text-sm font-medium text-gingerbread-700 dark:text-slate-300 hover:bg-cream-200/60 dark:hover:bg-slate-700">Cancel</button>
-                <button type="button" onclick="window.saveSPOTeamPost(event)" class="bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-stp-btn">Save Post</button>
+                <button type="button" onclick="window.saveSPOTeamPost(event)" class="bg-peppermint-500 hover:bg-peppermint-600 font-fun font-bold shadow-md shadow-peppermint-500/20 py-2 px-4 border border-transparent rounded-xl shadow-xs text-sm font-medium text-white " id="save-stp-btn">Save Post</button>
             </div>
         </div>
     </div>

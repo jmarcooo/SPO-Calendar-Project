@@ -111,7 +111,7 @@ window.renderTasksTable = () => {
 
                 const p = evt.progress || 0;
                 const pFormatted = p.toFixed(2);
-                const pColor = p === 100 ? 'bg-evergreen-500' : (p > 0 ? 'bg-gradient-to-r from-peppermint-500 to-amber-400' : 'bg-cream-300 dark:bg-slate-600');
+                const pColor = p === 100 ? 'bg-evergreen-500' : (p > 0 ? 'bg-peppermint-500' : 'bg-cream-300 dark:bg-slate-600');
 
                 const formatShortDate = (dStr) => {
                     if (!dStr) return '';

@@ -15,7 +15,7 @@
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <label class="inline-flex items-center justify-center px-4 py-2 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 transition-all cursor-pointer transform active:scale-95">
+                <label class="inline-flex items-center justify-center px-4 py-2 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-peppermint-500 hover:bg-peppermint-600 transition-all cursor-pointer transform active:scale-95">
                     <i class="fa-solid fa-file-arrow-up mr-2"></i>
                     <span>Upload Campaign Posts</span>
                     <input type="file" id="wp-file-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.wpHandleFileUpload(event)">
@@ -71,7 +71,7 @@
 
     <!-- Empty Upload State -->
     <div id="wp-empty-state" class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive border-2 border-dashed border-cream-300 dark:border-slate-600 p-10 text-center">
-        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-peppermint-500 to-amber-500 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-md shadow-peppermint-500/20">
+        <div class="w-16 h-16 rounded-2xl bg-peppermint-500 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-md shadow-peppermint-500/20">
             <i class="fa-solid fa-file-excel"></i>
         </div>
         <h4 class="font-fun font-bold text-lg text-gingerbread-700 dark:text-amber-100">Upload Campaign Posts Sheet to Start</h4>
@@ -79,7 +79,7 @@
             Upload your campaign query export (<code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code>). All post captions, hashtags, content levels, moderator remarks, <code>.webp</code> image galleries, and <code>.m3u8</code> videos will render inline automatically.
         </p>
         <div class="mt-5">
-            <label class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 transition-all cursor-pointer">
+            <label class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-fun font-bold rounded-xl shadow-md shadow-peppermint-500/20 text-white bg-peppermint-500 hover:bg-peppermint-600 transition-all cursor-pointer">
                 <i class="fa-solid fa-cloud-arrow-up mr-2"></i>
                 <span>Choose Excel / CSV File</span>
                 <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.wpHandleFileUpload(event)">
@@ -128,7 +128,7 @@
 
                     <div class="flex items-center gap-2 min-w-[140px] flex-1 max-w-xs">
                         <div class="flex-1 h-2 bg-cream-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                            <div id="wp-budget-progress" class="h-full bg-gradient-to-r from-evergreen-500 to-amber-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+                            <div id="wp-budget-progress" class="h-full bg-evergreen-500 rounded-full transition-all duration-200" style="width: 0%"></div>
                         </div>
                         <span id="wp-budget-pct" class="text-[11px] font-fun font-bold text-gingerbread-600 dark:text-amber-200 shrink-0">0%</span>
                     </div>
@@ -163,7 +163,7 @@
                         </button>
                     </div>
 
-                    <button type="button" onclick="window.wpApplyBulkPrizeAction()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gradient-to-r from-peppermint-500 to-amber-500 hover:from-peppermint-600 hover:to-amber-600 text-white font-fun font-bold text-xs shadow-xs transition-all transform active:scale-95">
+                    <button type="button" onclick="window.wpApplyBulkPrizeAction()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-peppermint-500 hover:bg-peppermint-600 text-white font-fun font-bold text-xs shadow-xs transition-all transform active:scale-95">
                         <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
                         <span>Apply</span>
                     </button>
