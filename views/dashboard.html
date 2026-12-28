@@ -42,34 +42,65 @@
             <p class="relative z-10 mt-3 text-xs text-red-100/85 font-medium truncate" id="stat-total-sub">scheduled this cycle</p>
         </div>
 
-        <!-- Card 2: Active / Ongoing Tasks -->
+        <!-- Card 2: Active / Ongoing Tasks (Imperial Palace Lanterns Artwork) -->
         <div class="relative rounded-2xl p-5 overflow-hidden bg-gradient-to-r from-[#8E1515] via-[#A61B1B] to-[#7D1111] border border-[#B82A2A]/50 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
             <svg class="pointer-events-none select-none absolute right-0 top-0 h-full w-[78%] opacity-90" viewBox="0 0 260 130" fill="none" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
                 <defs>
                     <linearGradient id="kpiGold2" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#FDE89E" stop-opacity="0.72"/>
-                        <stop offset="60%" stop-color="#E5B14B" stop-opacity="0.62"/>
-                        <stop offset="100%" stop-color="#C28120" stop-opacity="0.5"/>
+                        <stop offset="0%" stop-color="#FFF0B0" stop-opacity="0.78"/>
+                        <stop offset="55%" stop-color="#E5B14B" stop-opacity="0.65"/>
+                        <stop offset="100%" stop-color="#C28120" stop-opacity="0.52"/>
                     </linearGradient>
                     <linearGradient id="kpiRibbon2" x1="0%" y1="0%" x2="100%" y2="0%">
                         <stop offset="0%" stop-color="#F6C866" stop-opacity="0"/>
-                        <stop offset="45%" stop-color="#E4A73E" stop-opacity="0.38"/>
-                        <stop offset="100%" stop-color="#F8D47C" stop-opacity="0.48"/>
+                        <stop offset="45%" stop-color="#E4A73E" stop-opacity="0.34"/>
+                        <stop offset="100%" stop-color="#F8D47C" stop-opacity="0.44"/>
                     </linearGradient>
+                    <radialGradient id="kpiLanternGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FDE89E" stop-opacity="0.45"/>
+                        <stop offset="100%" stop-color="#FDE89E" stop-opacity="0"/>
+                    </radialGradient>
                 </defs>
+                <!-- Subtle lattice grid -->
                 <g stroke="#F8D684" stroke-opacity="0.1" stroke-width="1">
                     <path d="M180 0 V130 M215 0 V130 M245 0 V130 M150 35 H260 M150 70 H260 M150 105 H260"/>
                 </g>
-                <path d="M10 125 C55 80, 95 20, 165 44 C205 58, 228 24, 260 32" stroke="url(#kpiRibbon2)" stroke-width="20" stroke-linecap="round" fill="none"/>
-                <path d="M22 122 C65 80, 102 28, 168 50 C205 62, 230 32, 260 39" stroke="#FBE098" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
-                <g fill="#F6E6D4" fill-opacity="0.16">
-                    <path d="M115 74 C115 62 128 57 137 64 C143 56 157 57 160 67 C170 67 175 77 168 84 C163 89 153 87 148 84 C142 91 127 91 122 84 C117 84 113 80 115 74 Z"/>
+                <!-- Sweeping golden silk wave -->
+                <path d="M8 118 C62 92, 108 104, 166 76 C206 56, 232 72, 262 56" stroke="url(#kpiRibbon2)" stroke-width="16" stroke-linecap="round" fill="none"/>
+                <path d="M18 116 C68 92, 112 102, 170 76 C208 58, 234 73, 262 58" stroke="#FBE098" stroke-opacity="0.25" stroke-width="1.4" stroke-dasharray="4 4" fill="none"/>
+                <!-- Soft lantern glow -->
+                <circle cx="204" cy="54" r="44" fill="url(#kpiLanternGlow)"/>
+                <!-- Secondary smaller lantern (background) -->
+                <g opacity="0.52">
+                    <line x1="148" y1="0" x2="148" y2="20" stroke="#FDE89E" stroke-width="1.5"/>
+                    <rect x="141" y="20" width="14" height="4" rx="1.5" fill="url(#kpiGold2)"/>
+                    <ellipse cx="148" cy="39" rx="17" ry="15" fill="url(#kpiGold2)"/>
+                    <ellipse cx="148" cy="39" rx="9" ry="15" stroke="#8E1515" stroke-opacity="0.42" stroke-width="1.2" fill="none"/>
+                    <rect x="142" y="53" width="12" height="3.5" rx="1.5" fill="url(#kpiGold2)"/>
+                    <line x1="148" y1="56.5" x2="148" y2="73" stroke="#FDE89E" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M145 73 L148 64 L151 73" stroke="#FDE89E" stroke-width="1.1" fill="none"/>
                 </g>
-                <g transform="translate(132, 8) scale(0.78)" fill="url(#kpiGold2)">
-                    <path d="M74 28 C66 10, 48 4, 34 12 C46 13, 56 20, 62 32 Z" opacity="0.95"/>
-                    <path d="M84 26 C82 9, 68 1, 53 6 C64 9, 72 17, 75 29 Z" opacity="0.8"/>
-                    <path d="M62 31 C56 30, 49 34, 46 39 C51 40, 56 39, 60 37 L55 50 C52 55, 53 60, 58 62 L63 63 C61 68, 63 74, 68 77 C68 71, 70 67, 74 64 L82 62 C88 59, 92 50, 90 41 C88 33, 80 28, 72 29 Z"/>
-                    <path d="M75 56 C88 58, 108 66, 126 68 C144 70, 156 80, 162 96 C168 112, 166 128, 162 140 L144 140 C145 126, 144 114, 138 108 C126 112, 104 114, 92 108 C88 120, 86 130, 84 140 L66 140 C68 124, 70 106, 68 92 C66 80, 68 65, 75 56 Z"/>
+                <!-- Primary Imperial Palace Lantern -->
+                <g>
+                    <line x1="204" y1="0" x2="204" y2="22" stroke="#FDE89E" stroke-opacity="0.85" stroke-width="2"/>
+                    <circle cx="204" cy="14" r="3" fill="#FDE89E" fill-opacity="0.8"/>
+                    <!-- Top cap -->
+                    <rect x="191" y="22" width="26" height="6" rx="2.5" fill="url(#kpiGold2)"/>
+                    <!-- Lantern body -->
+                    <ellipse cx="204" cy="54" rx="31" ry="26" fill="url(#kpiGold2)"/>
+                    <!-- Ornate vertical lantern ribs -->
+                    <ellipse cx="204" cy="54" rx="19" ry="26" stroke="#8E1515" stroke-opacity="0.45" stroke-width="1.6" fill="none"/>
+                    <ellipse cx="204" cy="54" rx="8" ry="26" stroke="#8E1515" stroke-opacity="0.45" stroke-width="1.4" fill="none"/>
+                    <line x1="173" y1="54" x2="235" y2="54" stroke="#FFF4C7" stroke-opacity="0.32" stroke-width="1.2"/>
+                    <!-- Bottom cap -->
+                    <rect x="193" y="79" width="22" height="6" rx="2.5" fill="url(#kpiGold2)"/>
+                    <!-- Knotted bead + flowing tassels -->
+                    <circle cx="204" cy="91" r="3.5" fill="#FDE89E" fill-opacity="0.85"/>
+                    <path d="M204 94.5 V122 M200 96 C198 106, 196 114, 195 121 M208 96 C210 106, 212 114, 213 121" stroke="#FDE89E" stroke-opacity="0.72" stroke-width="1.8" stroke-linecap="round"/>
+                </g>
+                <!-- Auspicious cloud accent -->
+                <g fill="#F6E6D4" fill-opacity="0.16">
+                    <path d="M114 96 C114 86 125 82 132 88 C137 81 149 82 152 90 C160 90 164 98 158 104 C154 108 145 107 141 104 C136 110 124 110 120 104 C115 104 112 101 114 96 Z"/>
                 </g>
             </svg>
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#8E1515] via-[#9E1919]/70 to-transparent"></div>
@@ -83,34 +114,72 @@
             <p class="relative z-10 mt-3 text-xs text-red-100/85 font-medium truncate" id="stat-progress-sub">in active sprint</p>
         </div>
 
-        <!-- Card 3: Active Daily Tasks (Today) -->
+        <!-- Card 3: Active Daily Tasks (Plum Blossom & Lunar Moon Gate Artwork) -->
         <div class="relative rounded-2xl p-5 overflow-hidden bg-gradient-to-r from-[#8E1515] via-[#A61B1B] to-[#7D1111] border border-[#B82A2A]/50 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
             <svg class="pointer-events-none select-none absolute right-0 top-0 h-full w-[78%] opacity-90" viewBox="0 0 260 130" fill="none" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
                 <defs>
                     <linearGradient id="kpiGold3" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#FDE89E" stop-opacity="0.72"/>
-                        <stop offset="60%" stop-color="#E5B14B" stop-opacity="0.62"/>
-                        <stop offset="100%" stop-color="#C28120" stop-opacity="0.5"/>
+                        <stop offset="0%" stop-color="#FFF2B8" stop-opacity="0.82"/>
+                        <stop offset="60%" stop-color="#E5B14B" stop-opacity="0.68"/>
+                        <stop offset="100%" stop-color="#C28120" stop-opacity="0.54"/>
                     </linearGradient>
-                    <linearGradient id="kpiRibbon3" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#F6C866" stop-opacity="0"/>
-                        <stop offset="45%" stop-color="#E4A73E" stop-opacity="0.38"/>
-                        <stop offset="100%" stop-color="#F8D47C" stop-opacity="0.48"/>
-                    </linearGradient>
+                    <radialGradient id="kpiMoonGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FFF0B4" stop-opacity="0.5"/>
+                        <stop offset="65%" stop-color="#E5B14B" stop-opacity="0.22"/>
+                        <stop offset="100%" stop-color="#E5B14B" stop-opacity="0"/>
+                    </radialGradient>
                 </defs>
+                <!-- Subtle lattice grid -->
                 <g stroke="#F8D684" stroke-opacity="0.1" stroke-width="1">
                     <path d="M180 0 V130 M215 0 V130 M245 0 V130 M150 35 H260 M150 70 H260 M150 105 H260"/>
                 </g>
-                <path d="M10 125 C55 80, 95 20, 165 44 C205 58, 228 24, 260 32" stroke="url(#kpiRibbon3)" stroke-width="20" stroke-linecap="round" fill="none"/>
-                <path d="M22 122 C65 80, 102 28, 168 50 C205 62, 230 32, 260 39" stroke="#FBE098" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
-                <g fill="#F6E6D4" fill-opacity="0.16">
-                    <path d="M115 74 C115 62 128 57 137 64 C143 56 157 57 160 67 C170 67 175 77 168 84 C163 89 153 87 148 84 C142 91 127 91 122 84 C117 84 113 80 115 74 Z"/>
+                <!-- Glowing Lunar Moon / Sun Gate -->
+                <circle cx="204" cy="56" r="46" fill="url(#kpiMoonGlow)"/>
+                <circle cx="204" cy="56" r="34" fill="#FDE89E" fill-opacity="0.24" stroke="#FDE89E" stroke-opacity="0.48" stroke-width="1.5"/>
+                <circle cx="204" cy="56" r="28" stroke="#FDE89E" stroke-opacity="0.24" stroke-width="1" stroke-dasharray="3 3"/>
+                <!-- Arching Plum Blossom Branch -->
+                <path d="M262 96 C238 86, 216 74, 194 58 C176 45, 158 44, 136 52" stroke="url(#kpiGold3)" stroke-width="3.6" stroke-linecap="round" fill="none"/>
+                <path d="M214 72 C210 58, 214 42, 226 30" stroke="url(#kpiGold3)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                <path d="M182 52 C176 38, 178 26, 186 18" stroke="url(#kpiGold3)" stroke-width="2" stroke-linecap="round" fill="none"/>
+                <!-- Blossom 1 (Large hero flower) -->
+                <g transform="translate(194, 58)" fill="url(#kpiGold3)">
+                    <circle cx="0" cy="-9" r="6.2"/><circle cx="8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="5.2" cy="7.2" r="6.2"/><circle cx="-5.2" cy="7.2" r="6.2"/>
+                    <circle cx="-8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="0" cy="0" r="3.5" fill="#9A1717"/>
+                    <circle cx="0" cy="0" r="1.6" fill="#FFF4C7"/>
                 </g>
-                <g transform="translate(132, 8) scale(0.78)" fill="url(#kpiGold3)">
-                    <path d="M74 28 C66 10, 48 4, 34 12 C46 13, 56 20, 62 32 Z" opacity="0.95"/>
-                    <path d="M84 26 C82 9, 68 1, 53 6 C64 9, 72 17, 75 29 Z" opacity="0.8"/>
-                    <path d="M62 31 C56 30, 49 34, 46 39 C51 40, 56 39, 60 37 L55 50 C52 55, 53 60, 58 62 L63 63 C61 68, 63 74, 68 77 C68 71, 70 67, 74 64 L82 62 C88 59, 92 50, 90 41 C88 33, 80 28, 72 29 Z"/>
-                    <path d="M75 56 C88 58, 108 66, 126 68 C144 70, 156 80, 162 96 C168 112, 166 128, 162 140 L144 140 C145 126, 144 114, 138 108 C126 112, 104 114, 92 108 C88 120, 86 130, 84 140 L66 140 C68 124, 70 106, 68 92 C66 80, 68 65, 75 56 Z"/>
+                <!-- Blossom 2 (Upper right) -->
+                <g transform="translate(226, 32) scale(0.82)" fill="url(#kpiGold3)">
+                    <circle cx="0" cy="-9" r="6.2"/><circle cx="8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="5.2" cy="7.2" r="6.2"/><circle cx="-5.2" cy="7.2" r="6.2"/>
+                    <circle cx="-8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="0" cy="0" r="3.5" fill="#9A1717"/>
+                </g>
+                <!-- Blossom 3 (Lower right) -->
+                <g transform="translate(234, 84) scale(0.76)" fill="url(#kpiGold3)">
+                    <circle cx="0" cy="-9" r="6.2"/><circle cx="8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="5.2" cy="7.2" r="6.2"/><circle cx="-5.2" cy="7.2" r="6.2"/>
+                    <circle cx="-8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="0" cy="0" r="3.5" fill="#9A1717"/>
+                </g>
+                <!-- Blossom 4 (Mid left bud) -->
+                <g transform="translate(154, 48) scale(0.62)" fill="url(#kpiGold3)" opacity="0.8">
+                    <circle cx="0" cy="-9" r="6.2"/><circle cx="8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="5.2" cy="7.2" r="6.2"/><circle cx="-5.2" cy="7.2" r="6.2"/>
+                    <circle cx="-8.5" cy="-2.8" r="6.2"/>
+                    <circle cx="0" cy="0" r="3.5" fill="#9A1717"/>
+                </g>
+                <!-- Drifting golden petals -->
+                <g fill="#FDE89E" fill-opacity="0.55">
+                    <ellipse cx="170" cy="82" rx="3.5" ry="2" transform="rotate(-25 170 82)"/>
+                    <ellipse cx="146" cy="72" rx="3" ry="1.8" transform="rotate(20 146 72)"/>
+                    <ellipse cx="212" cy="102" rx="3.5" ry="2" transform="rotate(35 212 102)"/>
+                    <circle cx="186" cy="20" r="3"/>
+                </g>
+                <!-- Soft cloud base -->
+                <g fill="#F6E6D4" fill-opacity="0.16">
+                    <path d="M132 104 C132 95 142 91 149 97 C154 91 165 92 168 99 C175 99 179 107 174 112 C170 116 162 115 158 112 C153 117 142 117 138 112 C133 112 130 109 132 104 Z"/>
                 </g>
             </svg>
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#8E1515] via-[#9E1919]/70 to-transparent"></div>
@@ -124,34 +193,62 @@
             <p class="relative z-10 mt-3 text-xs text-red-100/85 font-medium truncate" id="stat-daily-active-sub">Active daily tasks for today</p>
         </div>
 
-        <!-- Card 4: Available Budget -->
+        <!-- Card 4: Available Budget (Golden Sycee Yuanbao Ingot & Lucky Coins Artwork) -->
         <div class="relative rounded-2xl p-5 overflow-hidden bg-gradient-to-r from-[#8E1515] via-[#A61B1B] to-[#7D1111] border border-[#EBD28C]/55 shadow-festive flex flex-col justify-between hover:-translate-y-0.5 transition-transform duration-200">
             <svg class="pointer-events-none select-none absolute right-0 top-0 h-full w-[78%] opacity-95" viewBox="0 0 260 130" fill="none" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
                 <defs>
                     <linearGradient id="kpiGold4" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#FFF2B8" stop-opacity="0.82"/>
-                        <stop offset="55%" stop-color="#EBB94E" stop-opacity="0.72"/>
-                        <stop offset="100%" stop-color="#C28120" stop-opacity="0.58"/>
+                        <stop offset="0%" stop-color="#FFF4BE" stop-opacity="0.88"/>
+                        <stop offset="50%" stop-color="#EBB94E" stop-opacity="0.76"/>
+                        <stop offset="100%" stop-color="#C28120" stop-opacity="0.62"/>
                     </linearGradient>
-                    <linearGradient id="kpiRibbon4" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#F6C866" stop-opacity="0"/>
-                        <stop offset="45%" stop-color="#EAB348" stop-opacity="0.45"/>
-                        <stop offset="100%" stop-color="#FCE08E" stop-opacity="0.55"/>
+                    <linearGradient id="kpiIngotTop" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#FFF7D4" stop-opacity="0.92"/>
+                        <stop offset="100%" stop-color="#DDA235" stop-opacity="0.75"/>
                     </linearGradient>
+                    <radialGradient id="kpiTreasureGlow" cx="50%" cy="55%" r="50%">
+                        <stop offset="0%" stop-color="#FDE89E" stop-opacity="0.4"/>
+                        <stop offset="100%" stop-color="#FDE89E" stop-opacity="0"/>
+                    </radialGradient>
                 </defs>
+                <!-- Subtle lattice grid -->
                 <g stroke="#F8D684" stroke-opacity="0.14" stroke-width="1">
                     <path d="M180 0 V130 M215 0 V130 M245 0 V130 M150 35 H260 M150 70 H260 M150 105 H260"/>
                 </g>
-                <path d="M10 125 C55 80, 95 20, 165 44 C205 58, 228 24, 260 32" stroke="url(#kpiRibbon4)" stroke-width="20" stroke-linecap="round" fill="none"/>
-                <path d="M22 122 C65 80, 102 28, 168 50 C205 62, 230 32, 260 39" stroke="#FBE098" stroke-opacity="0.34" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
-                <g fill="#FFF2C6" fill-opacity="0.18">
-                    <path d="M115 74 C115 62 128 57 137 64 C143 56 157 57 160 67 C170 67 175 77 168 84 C163 89 153 87 148 84 C142 91 127 91 122 84 C117 84 113 80 115 74 Z"/>
+                <!-- Treasure radial aura -->
+                <circle cx="208" cy="74" r="52" fill="url(#kpiTreasureGlow)"/>
+                <!-- Background Lucky Coin 1 (top-left of cluster) -->
+                <g transform="translate(172, 36)" opacity="0.68">
+                    <circle cx="0" cy="0" r="16" fill="url(#kpiGold4)" stroke="#FFF4C7" stroke-opacity="0.55" stroke-width="1.4"/>
+                    <circle cx="0" cy="0" r="12" stroke="#8E1515" stroke-opacity="0.38" stroke-width="1" fill="none"/>
+                    <rect x="-4.5" y="-4.5" width="9" height="9" rx="1" fill="#8E1515" fill-opacity="0.78"/>
                 </g>
-                <g transform="translate(132, 8) scale(0.78)" fill="url(#kpiGold4)">
-                    <path d="M74 28 C66 10, 48 4, 34 12 C46 13, 56 20, 62 32 Z" opacity="0.95"/>
-                    <path d="M84 26 C82 9, 68 1, 53 6 C64 9, 72 17, 75 29 Z" opacity="0.8"/>
-                    <path d="M62 31 C56 30, 49 34, 46 39 C51 40, 56 39, 60 37 L55 50 C52 55, 53 60, 58 62 L63 63 C61 68, 63 74, 68 77 C68 71, 70 67, 74 64 L82 62 C88 59, 92 50, 90 41 C88 33, 80 28, 72 29 Z"/>
-                    <path d="M75 56 C88 58, 108 66, 126 68 C144 70, 156 80, 162 96 C168 112, 166 128, 162 140 L144 140 C145 126, 144 114, 138 108 C126 112, 104 114, 92 108 C88 120, 86 130, 84 140 L66 140 C68 124, 70 106, 68 92 C66 80, 68 65, 75 56 Z"/>
+                <!-- Background Lucky Coin 2 (top-right) -->
+                <g transform="translate(230, 30)" opacity="0.8">
+                    <circle cx="0" cy="0" r="13.5" fill="url(#kpiGold4)" stroke="#FFF4C7" stroke-opacity="0.6" stroke-width="1.3"/>
+                    <circle cx="0" cy="0" r="10" stroke="#8E1515" stroke-opacity="0.38" stroke-width="1" fill="none"/>
+                    <rect x="-3.8" y="-3.8" width="7.6" height="7.6" rx="0.8" fill="#8E1515" fill-opacity="0.78"/>
+                </g>
+                <!-- Hero Golden Sycee Ingot (Yuanbao) -->
+                <g transform="translate(0, 6)">
+                    <!-- Center sculpted dome -->
+                    <ellipse cx="206" cy="60" rx="22" ry="15" fill="url(#kpiIngotTop)"/>
+                    <ellipse cx="206" cy="57" rx="14" ry="8" fill="#FFF9DF" fill-opacity="0.35"/>
+                    <!-- Curved boat body -->
+                    <path d="M158 63 C166 56, 176 62, 188 66 C198 69, 214 69, 224 66 C236 62, 246 56, 254 63 C252 84, 238 99, 224 103 L188 103 C174 99, 160 84, 158 63 Z" fill="url(#kpiGold4)"/>
+                    <!-- Upper boat rim highlight -->
+                    <path d="M161 65 C170 60, 180 66, 192 69 C202 71, 210 71, 220 69 C232 66, 242 60, 251 65" stroke="#FFF7D4" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                    <!-- Base stand line -->
+                    <path d="M184 99 H228" stroke="#8E1515" stroke-opacity="0.38" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Emblem ring on ingot front -->
+                    <circle cx="206" cy="84" r="7.5" stroke="#8E1515" stroke-opacity="0.4" stroke-width="1.3" fill="none"/>
+                    <rect x="203.2" y="81.2" width="5.6" height="5.6" rx="0.6" fill="#8E1515" fill-opacity="0.45"/>
+                </g>
+                <!-- Golden 4-point sparkles -->
+                <g fill="#FFF5C8" fill-opacity="0.78">
+                    <path d="M204 20 L205.5 24.5 L210 26 L205.5 27.5 L204 32 L202.5 27.5 L198 26 L202.5 24.5 Z"/>
+                    <path d="M148 52 L149 55 L152 56 L149 57 L148 60 L147 57 L144 56 L147 55 Z" opacity="0.65"/>
+                    <path d="M248 48 L249 51 L252 52 L249 53 L248 56 L247 53 L244 52 L247 51 Z" opacity="0.72"/>
                 </g>
             </svg>
             <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#8E1515] via-[#9E1919]/80 to-transparent"></div>
