@@ -1,1 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path fill="#4f46e5" d="M128 0c17.7 0 32 14.3 32 32l0 32 128 0 0-32c0-17.7 14.3-32 32-32s32 14.3 32 32l0 32 48 0c26.5 0 48 21.5 48 48l0 48L0 160l0-48C0 85.5 21.5 64 48 64l48 0 0-32c0-17.7 14.3-32 32-32zM0 192l448 0 0 272c0 26.5-21.5 48-48 48L48 512c-26.5 0-48-21.5-48-48L0 192zm64 80l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16zm128 0l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16zm144-16c-8.8 0-16 7.2-16 16l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0zM64 400l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16zm144-16c-8.8 0-16 7.2-16 16l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0zm112 16l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="lunarCoinGrad" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFF7D6"/>
+      <stop offset="65%" stop-color="#F6CE6E"/>
+      <stop offset="100%" stop-color="#D4952A"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#A61B1B"/>
+  <circle cx="32" cy="32" r="24" fill="#FDF5DC" stroke="#F2C96B" stroke-width="2"/>
+  <circle cx="32" cy="32" r="21" fill="url(#lunarCoinGrad)" stroke="#C98A24" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="16" fill="none" stroke="#B46E16" stroke-width="1.3" stroke-dasharray="3.2 2.2"/>
+  <circle cx="32" cy="32" r="11" fill="#FFF8E2" stroke="#D18E23" stroke-width="1.3"/>
+  <rect x="26.5" y="26.5" width="11" height="11" rx="1.6" fill="#A61B1B" stroke="#D4952A" stroke-width="1.2"/>
+</svg>
