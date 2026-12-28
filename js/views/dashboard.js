@@ -27,7 +27,7 @@ window.updateStats = () => {
     const statTotalSub = document.getElementById('stat-total-sub');
     if (statTotalSub) {
         statTotalSub.innerText = totalMonthGames > 0
-            ? `+${totalMonthGames} Lunar New Year game${totalMonthGames > 1 ? 's' : ''}`
+            ? `+${totalMonthGames} new game${totalMonthGames > 1 ? 's' : ''}`
             : `across ${monthlyEvents.length} scheduled item${monthlyEvents.length === 1 ? '' : 's'}`;
     }
 

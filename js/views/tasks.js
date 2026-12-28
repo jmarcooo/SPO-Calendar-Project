@@ -145,7 +145,7 @@ window.renderTasksTable = () => {
                             if(assigns.length === 0) return '<span class="text-stone-400 dark:text-slate-500 italic text-xs">Unassigned</span>';
                             return '<div class="flex items-center space-x-3"><div class="flex items-center -space-x-1">' + assigns.map(a => {
                                 let init = a.charAt(0).toUpperCase();
-                                return '<div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun flex items-center justify-center text-xs font-bold border-2 border-cream-50 dark:border-slate-800 shadow-xs" title="' + a + '">' + init + '</div>';
+                                return '<div class="w-6 h-6 rounded-full bg-peppermint-500 text-white font-fun flex items-center justify-center text-xs font-bold border-2 border-cream-50 dark:border-slate-800 shadow-xs" title="' + a + '">' + init + '</div>';
                             }).join('') + '</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">' + assigns.join(', ') + '</span></div>';
                         })()}
                     </td>

@@ -1813,7 +1813,7 @@ function renderRound2CreatorList(filtered, grid, showingEl, paginationEl) {
                 </td>
                 <td class="px-3 py-2.5">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                        <div class="w-7 h-7 rounded-lg bg-peppermint-500 text-white font-fun font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs">
                             ${esc(group.creator.charAt(0).toUpperCase())}
                         </div>
                         <span class="font-fun font-bold text-sm text-gingerbread-700 dark:text-amber-100 truncate max-w-[200px]" title="${esc(group.creator)}">${esc(group.creator)}</span>

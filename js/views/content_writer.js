@@ -63,7 +63,7 @@ window.renderCWRequestsTable = () => {
                             ${(() => {
                                 let n = p.requestedBy || 'Unknown';
                                 let initial = n.charAt(0).toUpperCase();
-                                return `<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun flex items-center justify-center text-xs font-bold shadow-xs">${initial}</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">${n}</span></div>`;
+                                return `<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-full bg-peppermint-500 text-white font-fun flex items-center justify-center text-xs font-bold shadow-xs">${initial}</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">${n}</span></div>`;
                             })()}
                         </td>
                         <td class="px-3 py-4 whitespace-nowrap">

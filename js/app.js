@@ -93,22 +93,26 @@ window.sortTableData = sortTableData;
 
                 const hasCustomBanner = evt.bannerUrl && window.isValidURL(evt.bannerUrl);
                 const hasLegacyBanner = evt.fields && evt.fields.postIds && evt.fields.postIds[0] && evt.fields.postIds[0].imgUrl && window.isValidURL(evt.fields.postIds[0].imgUrl);
-                let bannerStyle = 'background: linear-gradient(to right, var(--color-primary-500), var(--color-primary-700));';
+                let bannerStyle = '';
+                let bannerClass = 'lunar-game-banner-default';
                 if (hasCustomBanner) {
                     bannerStyle = `background-image: url('${evt.bannerUrl}'); background-size: cover; background-position: center;`;
+                    bannerClass = '';
                 } else if (hasLegacyBanner) {
                     bannerStyle = `background-image: url('${evt.fields.postIds[0].imgUrl}'); background-size: cover; background-position: center;`;
+                    bannerClass = '';
                 } else if (evt.imageLink && window.isValidURL(evt.imageLink)) {
                     bannerStyle = `background-image: url('${evt.imageLink}'); background-size: cover; background-position: center;`;
+                    bannerClass = '';
                 }
 
                 tooltip.innerHTML = `
                     <div class="bg-white rounded-xl shadow-xl overflow-hidden flex flex-col w-[320px]">
-                        <div class="h-[18rem] w-full relative" style="${bannerStyle}">
+                        <div class="h-[18rem] w-full relative ${bannerClass}" style="${bannerStyle}">
                         </div>
                         <div class="px-4 pb-5 relative flex-1 flex flex-col items-center">
                             <div class="w-20 h-20 bg-white border-4 border-white shadow-md rounded-2xl flex items-center justify-center -mt-10 mb-3 z-10 overflow-hidden relative">
-                                ${evt.iconUrl ? `<img src="${evt.iconUrl}" class="w-full h-full object-cover relative z-20" alt="Icon">` : `<i class="fa-solid fa-gamepad text-2xl text-primary-500 absolute"></i>`}
+                                ${evt.iconUrl ? `<img src="${evt.iconUrl}" class="w-full h-full object-cover relative z-20" alt="Icon">` : `<div class="w-full h-full bg-[#A61B1B] flex items-center justify-center"><div class="w-[calc(100%-8px)] h-[calc(100%-8px)] rounded-xl border border-[#FDEEC4]/45 flex items-center justify-center"><i class="fa-solid fa-gamepad text-2xl text-[#FDEEC4]"></i></div></div>`}
                             </div>
                             <h4 class="font-bold text-gray-900 dark:text-white text-lg mb-1 text-center w-full truncate" title="${evt.title}">${evt.title}</h4>
                             <p class="text-sm font-medium ${statusColor} text-center mb-1">${status}</p>
@@ -799,11 +803,14 @@ window.moveEventTooltip = (e) => {
 
                 const hasCustomBanner = g.bannerUrl && window.isValidURL(g.bannerUrl);
                 const hasLegacyBanner = g.fields && g.fields.postIds && g.fields.postIds[0] && g.fields.postIds[0].imgUrl && window.isValidURL(g.fields.postIds[0].imgUrl);
-                let bannerStyle = 'background: linear-gradient(135deg, #E11D48, #F59E0B);';
+                let bannerStyle = '';
+                let bannerClass = 'lunar-game-banner-default';
                 if (hasCustomBanner) {
                     bannerStyle = `background-image: url('${g.bannerUrl}'); background-size: cover; background-position: center;`;
+                    bannerClass = '';
                 } else if (hasLegacyBanner) {
                     bannerStyle = `background-image: url('${g.fields.postIds[0].imgUrl}'); background-size: cover; background-position: center;`;
+                    bannerClass = '';
                 }
 
                 const launchDate = g.officialLaunchDate;
@@ -814,11 +821,11 @@ window.moveEventTooltip = (e) => {
                     : 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800';
                 cardsHtml += `
                     <div onclick="event.stopPropagation(); window.renderGameDetails('${g.id}')" class="bg-cream-50 dark:bg-slate-800 rounded-2xl shadow-festive hover:shadow-card-hover hover:-translate-y-0.5 cursor-pointer transition-all border ${borderClass} overflow-hidden flex flex-col">
-                        <div class="h-[18rem] w-full relative" style="${bannerStyle}">
+                        <div class="h-[18rem] w-full relative ${bannerClass}" style="${bannerStyle}">
                         </div>
                         <div class="px-4 pb-5 relative flex-1 flex flex-col items-center">
                             <div class="w-24 h-24 bg-cream-50 dark:bg-slate-800 border-4 border-cream-50 dark:border-slate-800 shadow-md rounded-2xl flex items-center justify-center -mt-12 mb-3 z-10 overflow-hidden relative">
-                                ${g.iconUrl ? `<img src="${g.iconUrl}" class="w-full h-full object-cover relative z-20" alt="Icon">` : `<i class="fa-solid fa-gamepad text-3xl text-peppermint-500 absolute"></i>`}
+                                ${g.iconUrl ? `<img src="${g.iconUrl}" class="w-full h-full object-cover relative z-20" alt="Icon">` : `<div class="w-full h-full bg-[#A61B1B] flex items-center justify-center"><div class="w-[calc(100%-8px)] h-[calc(100%-8px)] rounded-xl border border-[#FDEEC4]/45 flex items-center justify-center"><i class="fa-solid fa-gamepad text-3xl text-[#FDEEC4]"></i></div></div>`}
                             </div>
                             <h4 class="font-bold font-fun text-gingerbread-700 dark:text-amber-100 text-lg mb-1.5 text-center w-full truncate" title="${g.title}">${g.title}</h4>
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${statusBadgeClass} mb-1.5">${status}</span>
@@ -2870,7 +2877,7 @@ window.moveEventTooltip = (e) => {
                             ${(function(){
                                 let n = p.owner || 'Unknown';
                                 let initial = n.charAt(0).toUpperCase();
-                                return '<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun flex items-center justify-center text-xs font-bold shadow-xs">' + initial + '</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">' + n + '</span></div>';
+                                return '<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-full bg-peppermint-500 text-white font-fun flex items-center justify-center text-xs font-bold shadow-xs">' + initial + '</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">' + n + '</span></div>';
                             })()}
                         </td>
                         <td class="px-3 py-4 whitespace-nowrap">

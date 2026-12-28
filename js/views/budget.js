@@ -76,7 +76,7 @@ window.renderBudgetTable = () => {
                             try { const o = JSON.parse(n); n = o.name || o.username || n; } catch(e){}
                             if (n === 'Unassigned' || !n) return '<span class="text-stone-400 dark:text-slate-500 italic text-xs">Unassigned</span>';
                             let initial = n.charAt(0).toUpperCase();
-                            return '<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-gingerbread-500 text-white font-fun flex items-center justify-center text-xs font-bold shadow-xs">' + initial + '</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">' + n + '</span></div>';
+                            return '<div class="flex items-center space-x-2"><div class="w-6 h-6 rounded-full bg-peppermint-500 text-white font-fun flex items-center justify-center text-xs font-bold shadow-xs">' + initial + '</div><span class="text-sm font-medium text-gingerbread-700 dark:text-white">' + n + '</span></div>';
                         })()}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold font-fun text-gingerbread-700 dark:text-amber-200">${window.formatCurrency(alloc)}</td>
